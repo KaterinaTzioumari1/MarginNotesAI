@@ -1,0 +1,39 @@
+# Secrets - never commit
+.env
+*.pem
+*.key
+nginx/.htpasswd
+
+# Model weights (several GB, downloaded and hash-verified by scripts/download_model.py)
+models/*
+!models/.gitkeep
+
+# Runtime data: raw SEC filings, manifest, ChromaDB index, feedback SQLite DB
+data/*
+!data/.gitkeep
+*.sqlite
+*.sqlite3
+*.db
+
+# Local tools (e.g. llama.cpp Windows binaries for running without Docker)
+tools/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store
+
+# Build artifacts / deliverable zips
+dist/
+*.zip

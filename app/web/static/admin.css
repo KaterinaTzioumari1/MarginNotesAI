@@ -1,0 +1,31 @@
+/* Admin review page (extends styles.css). */
+body.admin { overflow-y: auto; }
+.admin-header {
+  display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+  padding: 18px 32px; background: var(--panel); border-bottom: 1px solid var(--rule);
+}
+.summary { display: flex; gap: 10px; flex-wrap: wrap; }
+.pill { border-radius: 999px; padding: 4px 12px; font-size: 13.5px; background: var(--card); border: 1px solid var(--rule); }
+.pill strong { font-family: var(--mono); }
+.pill.alert { border-color: var(--warn-edge); background: var(--warn-bg); }
+.admin-main { max-width: 1000px; margin: 0 auto; padding: 28px 32px 60px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-hint { color: var(--ink-soft); font-size: 14.5px; margin: 14px 0 24px; }
+.item {
+  background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 18px 20px; margin-bottom: 18px;
+}
+.item.reviewed { opacity: .7; }
+.item-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-soft); }
+.badge { font: 650 12px/1 var(--mono); padding: 5px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--ink); }
+.badge.report, .badge.down { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-edge); }
+.badge.reviewed { background: transparent; box-shadow: inset 0 0 0 1px var(--ok); color: var(--ok); }
+.item h3 { font: 600 19px/1.35 var(--serif); margin: 10px 0 8px; }
+.item .answer-text { white-space: pre-wrap; font-size: 15px; background: var(--paper); border-radius: 10px; padding: 12px 14px; margin: 0; }
+.item .comment { border-left: 3px solid var(--warn-edge); padding: 6px 12px; margin: 12px 0 0; background: var(--warn-bg); border-radius: 0 8px 8px 0; }
+.item details { margin-top: 12px; font-size: 14px; }
+.item details summary { cursor: pointer; color: var(--accent); }
+.item .source-list { margin: 8px 0 0; padding-left: 18px; }
+.review-row { display: flex; gap: 8px; margin-top: 14px; }
+.review-row input { flex: 1; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; background: var(--paper); }
+.empty { text-align: center; color: var(--ink-faint); padding: 60px 0; }

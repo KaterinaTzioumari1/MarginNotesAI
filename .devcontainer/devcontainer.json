@@ -1,0 +1,32 @@
+// VS Code Dev Container: open the repository inside the dev image with all tools ready.
+// "Dev Containers: Reopen in Container" starts docker-compose.dev.yml (app + llm) and
+// attaches VS Code to the "app" container. See docs/development.md.
+{
+  "name": "Margin Notes (dev)",
+  "dockerComposeFile": ["../docker-compose.dev.yml"],
+  "service": "app",
+  "runServices": ["app", "llm"],
+  "workspaceFolder": "/workspace",
+  "remoteUser": "dev",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Margin Notes", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-azuretools.vscode-docker"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["tests"]
+      }
+    }
+  },
+  // Quick sanity check after the container is created.
+  "postCreateCommand": "python -m pytest -q"
+}

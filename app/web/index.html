@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margin Notes</title>
+  <meta name="description" content="Plain-English explanations of SEC filings, with sources.">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+
+    <!-- Sidebar: filters, knowledge-base info, disclaimer -->
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <span>
+          <span class="brand-name">Margin Notes</span>
+          <span class="brand-tagline">SEC filings in plain English</span>
+        </span>
+      </a>
+
+      <section class="side-section">
+        <h2 class="side-title">Companies</h2>
+        <p class="side-hint">Search all, or pick the ones you want.</p>
+        <div class="company-list" id="company-list" role="group" aria-label="Company filter"></div>
+      </section>
+
+      <section class="side-section">
+        <h2 class="side-title">Knowledge base</h2>
+        <dl class="facts">
+          <div><dt>Snapshot</dt><dd id="snapshot-date">&hellip;</dd></div>
+          <div><dt>Source</dt><dd>SEC EDGAR filings</dd></div>
+          <div><dt>Model</dt><dd id="model-name">&hellip;</dd></div>
+          <div><dt>Runs</dt><dd>Locally &middot; no data leaves this server</dd></div>
+        </dl>
+      </section>
+
+      <section class="disclaimer" role="note">
+        <strong>Not investment advice.</strong>
+        Answers explain what companies wrote in their filings. They can be wrong &mdash;
+        always check the cited source.
+      </section>
+    </aside>
+
+    <!-- Main column: conversation + input -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button" id="menu-button" aria-label="Show filters" aria-controls="sidebar">&#9776;</button>
+        <span class="topbar-title">Margin Notes</span>
+        <span class="status-dot" id="llm-status" title="Checking model status&hellip;"></span>
+      </header>
+
+      <div class="conversation" id="conversation" aria-live="polite">
+        <section class="welcome" id="welcome">
+          <h1>Ask the filings.</h1>
+          <p class="lead">
+            Plain-English answers from the latest 10-K, 10-Q and IPO filings of the AI value chain
+            &mdash; NVIDIA, Microsoft, Amazon, Apple and Anthropic &mdash; with every source in the margin.
+          </p>
+          <h2 class="examples-title">Try one of these</h2>
+          <!-- Filled by app.js with 3 suggested questions from different companies -->
+          <div class="examples" id="examples"></div>
+        </section>
+      </div>
+
+      <button type="button" class="jump-button" id="jump-latest" hidden>&darr; Jump to latest</button>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="visually-hidden" for="question">Your question</label>
+        <textarea id="question" rows="1" placeholder="Ask about revenue, risks, segments, margins&hellip;"
+                  aria-describedby="composer-hint"></textarea>
+        <button type="submit" class="send-button" id="send-button" aria-label="Send question">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 5l7 7-7 7" /></svg>
+        </button>
+        <div class="composer-hint" id="composer-hint">
+          <span>Enter to send &middot; Shift+Enter for a new line</span>
+          <span id="char-count">0 / 500</span>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <!-- Template for one question/answer exchange -->
+  <template id="exchange-template">
+    <article class="exchange">
+      <p class="question"></p>
+      <div class="answer-grid">
+        <div class="answer-col">
+          <div class="progress">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="progress-text">Checking your question&hellip;</span>
+            <span class="progress-time"></span>
+          </div>
+          <div class="answer"></div>
+          <div class="warnings" hidden></div>
+          <div class="answer-footer" hidden>
+            <div class="feedback" role="group" aria-label="Rate this answer">
+              <button class="fb" data-rating="up" aria-label="Helpful">&#128077;</button>
+              <button class="fb" data-rating="down" aria-label="Not helpful">&#128078;</button>
+              <button class="fb fb-report" data-rating="report">Report incorrect answer</button>
+            </div>
+            <span class="stats"></span>
+          </div>
+          <form class="report-form" hidden>
+            <label>What is wrong? <span class="muted">(optional)</span>
+              <textarea maxlength="1000" rows="2" placeholder="e.g. the revenue figure is for a quarter, not the year"></textarea>
+            </label>
+            <div class="report-actions">
+              <button type="button" class="link-button report-cancel">Cancel</button>
+              <button type="submit" class="small-button">Send report</button>
+            </div>
+          </form>
+        </div>
+        <aside class="margin" aria-label="Sources"></aside>
+      </div>
+      <nav class="suggestions" aria-label="Suggested questions" hidden>
+        <span class="suggestions-title">You could also ask</span>
+        <div class="suggestion-list"></div>
+      </nav>
+    </article>
+  </template>
+</body>
+</html>

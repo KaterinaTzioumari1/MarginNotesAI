@@ -1,0 +1,27 @@
+# Runtime dependencies (direct ones only) - installed in BOTH the dev and the production image.
+# requirements.txt is generated from this file (exact versions + SHA-256 hashes of every package):
+#
+#   uv pip compile requirements.in -o requirements.txt --generate-hashes --emit-index-url \
+#       --python-version 3.12 --python-platform x86_64-manylinux_2_28 \
+#       --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu \
+#       --index-strategy unsafe-best-match
+#
+# (uv pip compile = pip-compile compatible, but can target Linux / Python 3.12 from any machine.)
+# Development-only tools are in requirements-dev.in.
+
+# Ingestion (Phase 1)
+requests
+pyyaml
+python-dotenv
+
+# Indexing + retrieval (Phase 2)
+beautifulsoup4          # HTML parsing
+lxml                    # fast parser backend for BeautifulSoup
+chromadb                # local persistent vector store
+sentence-transformers   # embedding model wrapper
+huggingface-hub         # pinned model download (snapshot_download)
+torch                   # CPU-only build from download.pytorch.org (no multi-GB CUDA libraries)
+
+# Web app (Phase 5)
+fastapi                 # web framework: pages, JSON API, streaming responses
+uvicorn                 # ASGI server that runs FastAPI
