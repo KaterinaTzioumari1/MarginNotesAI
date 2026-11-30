@@ -18,6 +18,10 @@ data/*
 # Local tools (e.g. llama.cpp Windows binaries for running without Docker)
 tools/
 
+# Local assistant notes / settings (kept on this machine only)
+CLAUDE.md
+.claude/
+
 # Python
 __pycache__/
 *.py[cod]

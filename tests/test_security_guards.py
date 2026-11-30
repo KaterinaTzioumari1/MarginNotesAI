@@ -33,6 +33,17 @@ def test_chromadb_is_opened_only_with_telemetry_off():
     assert "anonymized_telemetry=False" in Path(open_chroma.__code__.co_filename).read_text("utf-8")
 
 
+def test_user_questions_are_never_written_to_logs():
+    # Privacy promise (EULA): questions are stored only when the user gives feedback.
+    offenders = []
+    for f in project_python_files():
+        for n, line in enumerate(f.read_text("utf-8").splitlines(), 1):
+            line = re.sub(r"len\([^)]*\)", "", line)        # logging only the LENGTH is fine
+            if re.search(r"log\.\w+\(", line) and re.search(r"[(,]\s*(prepared\.|request\.)?question\s*[,)]", line):
+                offenders.append(f"{f.relative_to(ROOT)}:{n}")
+    assert offenders == [], f"User question text passed to a logger: {offenders}"
+
+
 def test_no_remote_code_execution_from_model_repos():
     offenders = [str(f.relative_to(ROOT)) for f in project_python_files()
                  if re.search(r"trust_remote_code\s*=\s*True", f.read_text("utf-8"))]

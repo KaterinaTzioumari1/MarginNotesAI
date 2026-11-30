@@ -135,6 +135,23 @@ def test_feedback_is_saved_and_visible_to_admin(client):
     assert reviewed.json() == {"status": "reviewed"}
 
 
+def test_terms_page_shows_the_eula(client):
+    response = client.get("/terms")
+    assert response.status_code == 200 and "does not give investment" in response.text
+
+
+def test_old_feedback_is_purged(tmp_path):
+    import sqlite3
+    db = tmp_path / "fb.sqlite3"
+    record = {"id": "a" * 32, "question": "q", "text": "t", "sources": [], "warnings": []}
+    feedback_db.save_feedback(record, "up", None, db_path=db)
+    feedback_db.save_feedback(record, "down", None, db_path=db)
+    with sqlite3.connect(db) as conn:      # make the first row 200 days old
+        conn.execute("UPDATE feedback SET created_at = '2020-01-01T00:00:00+00:00' WHERE id = 1")
+    assert feedback_db.purge_older_than(180, db_path=db) == 1
+    assert [r["rating"] for r in feedback_db.list_feedback(db_path=db)] == ["down"]
+
+
 def test_unknown_answer_feedback_is_rejected(client):
     response = client.post("/api/feedback", json={"answer_id": "0" * 32, "rating": "up"})
     assert response.status_code == 404

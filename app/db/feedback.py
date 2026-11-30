@@ -4,7 +4,8 @@ Privacy by design: questions and answers are NOT logged by default. A row is
 written only when a user presses a feedback button (thumbs up / down / report),
 and it stores only what the reviewer needs: the question, the answer, the
 sources shown, the automatic warnings, the rating and the optional comment.
-No names, IP addresses or accounts are stored.
+No names, IP addresses or accounts are stored. Rows older than FEEDBACK_RETENTION_DAYS
+(default 180) are deleted automatically when the server starts.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.config import FEEDBACK_DB
@@ -84,6 +85,13 @@ def mark_reviewed(feedback_id: int, note: str | None, db_path: Path = FEEDBACK_D
         cursor = conn.execute("UPDATE feedback SET reviewed = 1, review_note = ? WHERE id = ?",
                               ((note or "").strip() or None, feedback_id))
         return cursor.rowcount == 1
+
+
+def purge_older_than(days: int, db_path: Path = FEEDBACK_DB) -> int:
+    """Delete feedback older than `days` (data retention, see EULA). Returns rows deleted."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+    with closing(_connect(db_path)) as conn, conn:
+        return conn.execute("DELETE FROM feedback WHERE created_at < ?", (cutoff,)).rowcount
 
 
 def summary(db_path: Path = FEEDBACK_DB) -> dict:

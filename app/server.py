@@ -31,14 +31,14 @@ from contextlib import asynccontextmanager
 from threading import Lock
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.config import (ANSWER_CACHE_SIZE, APP_NAME, APP_TAGLINE, COMPANIES, LLM_MODEL_KEY, LLM_SAMPLING,
                         MAX_QUESTION_CHARS, RESPONSE_CACHE_SIZE, ROOT, SUGGESTED_QUESTIONS, WEB_DIR,
-                        load_models_lock, snapshot_date)
+                        EULA_FILE, FEEDBACK_RETENTION_DAYS, load_models_lock, snapshot_date)
 from app.db import feedback as feedback_db
 from app.rag.llm_client import LLMClient, LLMUnavailableError
 from app.rag.pipeline import finalize, prepare
@@ -55,7 +55,9 @@ async def lifespan(app: FastAPI):
     # Load the embedding model once at start-up, so the first user does not wait for it.
     from app.rag.embedder import embed
     embed(["warm-up"])
-    log.info("Embedding model loaded; %s is ready", APP_NAME)
+    # Data retention (EULA): delete feedback older than FEEDBACK_RETENTION_DAYS.
+    deleted = feedback_db.purge_older_than(FEEDBACK_RETENTION_DAYS)
+    log.info("Embedding model loaded; %d old feedback rows deleted; %s is ready", deleted, APP_NAME)
     yield
 
 
@@ -149,6 +151,14 @@ def index():
 @app.get("/healthz", include_in_schema=False)
 def healthz():
     return {"status": "ok"}
+
+
+@app.get("/terms", include_in_schema=False)
+def terms():
+    """Terms of use (EULA.md), shown as plain text."""
+    if not EULA_FILE.exists():
+        raise HTTPException(404, "Terms of use not found")
+    return PlainTextResponse(EULA_FILE.read_text(encoding="utf-8"))
 
 
 @app.get("/api/info")

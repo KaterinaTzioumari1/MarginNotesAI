@@ -1,36 +1,61 @@
 # Development image for Margin Notes (used by docker-compose.dev.yml and the devcontainer).
+# Follows the course's reference Dockerfile.dev: OS updates, virtual environment in /opt/venv,
+# pip-audit as a build gate, uv pip sync with hashes and wheels only, uv pip check, non-root
+# "appuser" (uid 1000).
 #
-# - Same Python and the same pinned packages as production, PLUS dev tools (pytest, pip-audit).
+# - Same Python, same venv path and the same pinned packages as production, PLUS dev tools
+#   (pytest, httpx, pip-audit).
 # - The source code is NOT copied in: the repository is mounted at /workspace, so code
 #   changes are picked up immediately (uvicorn --reload).
-# - Runs as a normal user (uid 1000 by default, same as most Linux desktop users, so files
-#   created in the mounted folder belong to you, not to root).
 
 # Pinned by digest: the exact same base image on every build.
 FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
-
-# git: for the devcontainer (VS Code source control). Nothing else is needed: all Python
-# packages come as pre-built wheels, so no compilers are installed.
+# OS security updates; git for the devcontainer (VS Code source control); libgomp1 is the
+# OpenMP runtime used by PyTorch / ONNX Runtime. No compilers: all Python packages are
+# installed as pre-built wheels.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git \
+    && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends git libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Non-root user that owns the workspace.
+# Virtual environment, at the same path as in the production image.
+ENV VENV=/opt/venv PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONUNBUFFERED=1
+RUN python -m venv "$VENV"
+ENV PATH="$VENV/bin:$PATH"
+
+# Build tools, pinned, installed for the system Python (the venv gets pip-audit from the lock file).
+RUN /usr/local/bin/pip install --only-binary=:all: uv==0.13.10 pip-audit==2.10.1
+
+COPY requirements.txt requirements-dev.txt /tmp/
+
+# Fail the build on known vulnerabilities. The four ChromaDB advisories are reviewed and
+# accepted (they need ChromaDB's HTTP server, never used here; see reports/security-findings.md).
+RUN /usr/local/bin/pip-audit -r /tmp/requirements-dev.txt --require-hashes --disable-pip --progress-spinner off \
+      --ignore-vuln PYSEC-2026-311 \
+      --ignore-vuln PYSEC-2026-3813 \
+      --ignore-vuln PYSEC-2026-3814 \
+      --ignore-vuln PYSEC-2026-3815
+
+# Install exactly the locked versions (hashes required, wheels only), then check compatibility.
+RUN /usr/local/bin/uv pip sync /tmp/requirements-dev.txt --python "$VENV/bin/python" \
+      --require-hashes --only-binary=:all: --index-strategy unsafe-best-match \
+    && /usr/local/bin/uv pip check --python "$VENV/bin/python"
+
+# Non-root user that owns the workspace (uid 1000 by default, like most Linux desktop users,
+# so files created in the mounted folder belong to you, not to root).
 ARG UID=1000
 ARG GID=1000
-RUN groupadd --gid "${GID}" dev && useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash dev
+RUN groupadd --gid "${GID}" appuser \
+    && useradd --uid "${UID}" --gid "${GID}" --create-home --shell /bin/bash appuser \
+    && mkdir -p /home/appuser/.cache/huggingface \
+    && chown -R appuser:appuser /home/appuser
 
-# Install exactly the locked versions; --require-hashes rejects any file whose SHA-256
-# does not match requirements-dev.txt (protects against tampered packages).
-COPY requirements.txt requirements-dev.txt /tmp/
-RUN pip install --require-hashes -r /tmp/requirements-dev.txt
+ENV HOME=/home/appuser \
+    XDG_CACHE_HOME=/home/appuser/.cache \
+    HF_HOME=/home/appuser/.cache/huggingface
 
-USER dev
+USER appuser
 WORKDIR /workspace
 EXPOSE 8000
 

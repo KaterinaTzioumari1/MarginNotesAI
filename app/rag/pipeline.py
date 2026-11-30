@@ -48,7 +48,8 @@ def prepare(question: str, company_filter: list[str] | None = None) -> Prepared:
     # 2. Scope: investment advice, live prices, prompt injection, other companies.
     scope = check_scope(question)
     if not scope.ok:
-        log.info("Refused (%s): %r", scope.reason, question)
+        # Privacy: log why, never what the user asked.
+        log.info("Refused (%s), question length %d", scope.reason, len(question))
         return Prepared("refused", question, scope.message, scope.reason)
 
     # 3. Retrieval, limited to the companies chosen in the UI or named in the question.
@@ -58,7 +59,7 @@ def prepare(question: str, company_filter: list[str] | None = None) -> Prepared:
     # 4. Relevance threshold: if nothing is similar enough, don't ask the LLM at all.
     best = max((s.similarity for s in sources), default=0.0)
     if best < MIN_SIMILARITY:
-        log.info("Not found (best similarity %.3f): %r", best, question)
+        log.info("Not found (best similarity %.3f), question length %d", best, len(question))
         return Prepared("not_found", question,
                         f"{NOT_FOUND} I could not find passages related to this question in the knowledge base "
                         f"(snapshot {snapshot_date()}). Try naming the company and the topic more specifically.",
