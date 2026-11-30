@@ -131,7 +131,7 @@ def running_model() -> str:
         return "unknown"
 
 
-def run(ids: list[str] | None, label: str | None) -> Path:
+def run(ids: list[str] | None, label: str | None, update: bool = False) -> Path:
     items = json.loads(TEST_SET.read_text(encoding="utf-8"))["items"]
     if ids:
         items = [i for i in items if i["id"] in ids]
@@ -170,8 +170,14 @@ def run(ids: list[str] | None, label: str | None) -> Path:
 
     REPORTS.mkdir(exist_ok=True)
     out = REPORTS / f"eval_{label}.json"
-    payload = {"label": label, "model": model, "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "results": results}
+    run_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if update and out.exists():
+        # Re-run only some questions (after a fix) and replace them in the existing results.
+        previous = json.loads(out.read_text(encoding="utf-8"))
+        new_by_id = {r["id"]: r for r in results}
+        results = [new_by_id.pop(r["id"], r) for r in previous["results"]] + list(new_by_id.values())
+        run_at = f"{previous['run_at']} (re-run {','.join(ids or [])} at {run_at})"
+    payload = {"label": label, "model": model, "run_at": run_at, "results": results}
     out.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     (REPORTS / f"eval_{label}.md").write_text(summary_markdown(payload), encoding="utf-8")
     log.info("Wrote %s and .md", out.relative_to(ROOT))
@@ -230,7 +236,9 @@ def summary_markdown(payload: dict) -> str:
 def compare(paths: list[str]) -> Path:
     runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
     table = [metrics(run["results"]) for run in runs]
-    lines = ["# Model comparison", "", "| Metric | " + " | ".join(r["label"] for r in runs) + " |",
+    # Column names from the file names (two runs of the same model would otherwise look identical).
+    labels = [Path(p).stem.removeprefix("eval_") for p in paths]
+    lines = ["# Model comparison", "", "| Metric | " + " | ".join(labels) + " |",
              "|---|" + "---|" * len(runs)]
     for key in table[0]:
         lines.append(f"| {key} | " + " | ".join(t[key] for t in table) + " |")
@@ -245,6 +253,8 @@ def main() -> None:
     parser.add_argument("--ids", help="comma-separated question ids (default: all)")
     parser.add_argument("--label", help="name for the output files (default: model file name)")
     parser.add_argument("--compare", nargs="+", metavar="JSON", help="compare earlier result files instead of running")
+    parser.add_argument("--update", action="store_true",
+                        help="with --ids: replace only these questions in the existing results file")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     for noisy in ("httpx", "huggingface_hub", "sentence_transformers", "chromadb", "pipeline"):
@@ -252,7 +262,7 @@ def main() -> None:
     if args.compare:
         compare(args.compare)
     else:
-        run(args.ids.split(",") if args.ids else None, args.label)
+        run(args.ids.split(",") if args.ids else None, args.label, update=args.update)
 
 
 if __name__ == "__main__":

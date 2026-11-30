@@ -76,6 +76,8 @@ def test_company_detection_by_name_alias_and_ticker():
     ("AWS income in the most recent quarter?", "10-Q"),
     ("What does the IPO prospectus say?", "424B4"),
     ("What are the main risks?", None),
+    ("Compare their net income in their latest fiscal years.", "10-K"),     # plural
+    ("Compare operating income in their most recent quarters.", "10-Q"),    # plural
 ])
 def test_preferred_form(question, form):
     assert preferred_form(question) == form
