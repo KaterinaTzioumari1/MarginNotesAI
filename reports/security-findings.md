@@ -23,6 +23,9 @@ Scans run on 2026-11-30 (development laptop). Raw outputs: `pip-audit.txt`,
   3. Version pinned with hashes; re-run pip-audit / Trivy and upgrade as soon as a fixed
      release is published.
 - **Decision:** risk accepted with the controls above (documented, monitored).
+- **Build gate:** `Dockerfile.prod` runs pip-audit during the build and fails on any known
+  vulnerability; only these four reviewed advisories are excluded by ID (`--ignore-vuln`), so
+  any new vulnerability in any package stops the build.
 
 ## 2. torch 2.15.0+cpu: not audited by pip-audit
 

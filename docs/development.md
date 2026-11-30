@@ -12,7 +12,8 @@ Optional: VS Code with the *Dev Containers* extension.
 | `requirements.txt` | Generated from `requirements.in`: **every** package (106, incl. dependencies of dependencies) with an exact version and SHA-256 hashes, for Linux / Python 3.12 / CPU-only PyTorch. Installed with `pip install --require-hashes`, so a changed or tampered package is rejected. |
 | `requirements-dev.in` / `requirements-dev.txt` | Same idea for development-only tools (pytest, httpx, pip-audit). Constrained to the exact versions of `requirements.txt`. Not installed in production. |
 | `scripts/compile_requirements.sh` | Regenerates both `.txt` files with `uv pip compile` (pip-compile compatible; can target Linux from any OS). |
-| `Dockerfile.dev` | Development image: pinned Python 3.12 slim base (by digest), locked packages incl. dev tools, non-root user `dev`, health check, `uvicorn --reload`. Source code is mounted, not copied. |
+| `Dockerfile.dev` | Development image following the course's reference Dockerfile.dev: pinned Python 3.12 slim base (by digest) with OS security updates; virtual environment in `/opt/venv` (same path as production); pip-audit **build gate**; locked packages incl. dev tools installed with `uv pip sync` (hashes required, wheels only) and checked with `uv pip check`; non-root `appuser` (uid 1000) with its Hugging Face cache in its home; health check; `uvicorn --reload`. Source code is mounted at `/workspace`, not copied. |
+| `Dockerfile.prod` | Production image (multi-stage): pip-audit **build gate** (fails on new vulnerabilities), `uv pip sync` with hashes and wheels only, `uv pip check`; runtime stage with OS updates, no pip/uv, non-root user. Pattern adapted from the course's reference Dockerfile. |
 | `docker-compose.dev.yml` | Starts the app (hot reload, port 8000) and the llama.cpp server (pinned image digest, model mounted read-only, port 8080). Both ports bound to `127.0.0.1` only. |
 | `.devcontainer/devcontainer.json` | Opens the repository inside the dev container in VS Code, with Python extensions; runs the tests after creation. |
 | `models.lock` | Exact model versions (Hugging Face commit + SHA-256 of the weights) and the llama.cpp image digest. |
@@ -72,6 +73,15 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.
 docker run --rm -v "$PWD":/src aquasec/trivy:0.76.2 \
   fs --scanners vuln,misconfig,secret --skip-dirs /src/data --skip-dirs /src/models /src > reports/trivy-fs.txt
 ```
+
+## Building the submission ZIPs
+
+```bash
+python scripts/make_deliverables.py     # -> dist/Development.zip and dist/Production.zip
+```
+
+The script packs the files the assessment asks for, never includes `.env`, keys, models, data or
+caches, and scans every packed text file for secrets (stops and reports `file:line` if it finds any).
 
 ## Updating a dependency
 

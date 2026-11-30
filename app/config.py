@@ -99,6 +99,8 @@ APP_NAME = "Margin Notes"
 APP_TAGLINE = "Plain-English explanations of SEC filings, with sources."
 WEB_DIR = ROOT / "app" / "web"                       # HTML / CSS / JS served by app/server.py
 FEEDBACK_DB = DATA_DIR / "feedback.sqlite3"
+FEEDBACK_RETENTION_DAYS = int(os.getenv("FEEDBACK_RETENTION_DAYS", "180"))   # older feedback is deleted
+EULA_FILE = ROOT / "EULA.md"                         # shown at /terms
 ANSWER_CACHE_SIZE = 500     # recent answers kept in memory until (and only if) feedback arrives
 # Response cache: an identical prompt (same question, same retrieved sources, same model and
 # settings) is answered instantly instead of being generated again. In memory only.

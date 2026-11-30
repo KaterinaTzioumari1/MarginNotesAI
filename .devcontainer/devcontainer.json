@@ -7,7 +7,7 @@
   "service": "app",
   "runServices": ["app", "llm"],
   "workspaceFolder": "/workspace",
-  "remoteUser": "dev",
+  "remoteUser": "appuser",
   "shutdownAction": "stopCompose",
   "forwardPorts": [8000],
   "portsAttributes": {
@@ -21,7 +21,7 @@
         "ms-azuretools.vscode-docker"
       ],
       "settings": {
-        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
         "python.testing.pytestEnabled": true,
         "python.testing.pytestArgs": ["tests"]
       }

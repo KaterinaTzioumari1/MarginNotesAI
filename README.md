@@ -135,3 +135,4 @@ without internet access. Details: `docs/development.md` (development setup),
 - Language model: Qwen3.5-4B (Apache 2.0); embedding model: IBM granite-embedding-small-english-r2 (Apache 2.0);
   inference server: llama.cpp (MIT).
 - Terms of use: [EULA.md](EULA.md).
+- Project code: MIT License, with notices on scope, security, generative-AI use and third-party terms — [LICENSE.md](LICENSE.md).

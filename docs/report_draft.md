@@ -173,7 +173,7 @@ There are two data flows. The **offline** flow runs once to build the knowledge 
 ## 6. Production Pipeline
 
 **TODO: write ~140 words + profiling table from the target laptop.** Notes:
-- `Dockerfile.prod`: multi-stage build; the runtime image has the locked packages but no pip, compilers, tests or secrets; non-root user; health check; offline at run time with telemetry disabled.
+- `Dockerfile.prod`: multi-stage build following the course's reference Dockerfile: OS packages upgraded; **pip-audit runs during the build and fails it on any new vulnerability** (the four reviewed ChromaDB advisories are excluded by ID); packages installed with `uv pip sync` (hashes required, pre-built wheels only) and checked with `uv pip check`. The runtime image has the locked packages but no pip, uv, compilers, tests or secrets; non-root user; health check; offline at run time with telemetry disabled. Differences from the reference: multi-stage (build tools never reach the runtime image), base image and tool versions pinned, caches in /tmp because the file system is read-only, source code not compiled to .so (the project is open source).
 - `docker-compose.prod.yml`: three services (nginx, app, llama.cpp) + a one-off `setup` profile for downloads and indexing. Only nginx publishes a port; app and model sit on internal networks without internet. Read-only file systems, all Linux capabilities dropped, CPU/memory limits, restart policies, log rotation. Images pinned by digest.
 - `nginx-default.conf`: reverse proxy, unbuffered streaming for answers, rate limiting (6 questions/min per user), 16 KB request limit, security headers (CSP, nosniff, frame denial, referrer policy).
 - Model weights and data are mounted, not baked into images; `scripts/download_model.py` checks SHA-256.
@@ -183,7 +183,13 @@ There are two data flows. The **offline** flow runs once to build the knowledge 
 
 ## 7. Security
 
-**TODO (Phase 9).** Notes collected so far:
+**Draft text (~115 words):**
+
+Security follows defence in depth across six layers (Table X; details in `docs/security.md`). **Checks:** pip-audit and Trivy scanned dependencies, Dockerfiles, secrets and images. Both tools reported four CVEs in ChromaDB 1.5.9 (two critical) with no fixed release. All require ChromaDB's HTTP server, which we never run: the database is embedded, so the risk was accepted with guard tests and monitoring. A missing health check was fixed; no secrets were found. **Layers:** hashed dependencies and digest-pinned images and models; non-root, read-only containers without capabilities; only nginx exposed, with rate limits and security headers, while the app and model have no internet; input validation, prompt-injection filtering and escaped output. **Practices:** secrets only in `.env`, telemetry disabled, the OWASP LLM Top 10 as a checklist.
+
+*Table X: the layers table from docs/security.md (shortened).*
+
+Notes collected so far:
 - No secrets in the code: the SEC contact email and the admin password live in `.env`, which is excluded by `.gitignore` and `.dockerignore`. Only `.env.example` with placeholder values is shared.
 - Supply chain: the embedding model is pinned to an exact revision and its weights are checked against a SHA-256 hash before use. The same will apply to the LLM.
 - Respectful data access: declared User-Agent, rate limit under the SEC maximum, retries with back-off.
@@ -197,7 +203,11 @@ There are two data flows. The **offline** flow runs once to build the knowledge 
 
 ## 8. Responsible AI
 
-**TODO (Phase 10).** Notes collected so far: every chunk keeps its source URL and section (citations); the knowledge-base snapshot date is recorded and will be shown in the UI.
+**Draft text (~115 words):**
+
+Margin Notes keeps a human in the loop at every step. *Before* answering, it refuses investment advice and live-price questions, and says "Not found in the filings" instead of guessing. *In* the answer, every statement cites the filing, period and section, with a link to EDGAR, and the snapshot date is always visible. *After* the answer, an automatic check flags numbers that do not appear in the cited sources. Users can rate answers or report errors, and a reviewer examines flagged answers on a protected admin page. The interface states that answers are AI-generated. Privacy is built in: inference is local, questions are never logged, and feedback is kept for only 180 days. A draft EULA (`EULA.md`) covers data, privacy, models, errors, advice and liability for the legal team.
+
+Notes collected so far: every chunk keeps its source URL and section (citations); the knowledge-base snapshot date is recorded and shown in the UI.
 - Abstention: if no passage is similar enough (threshold 0.82), the app answers "Not found in the filings." without calling the model; the model is also told to use this exact phrase.
 - Refusals: investment advice and live prices are refused with a friendly explanation and a suggested alternative question.
 - Citation post-check: after each answer the app lists invalid citations, missing citations and numbers it could not find in the cited sources (often calculated numbers), asking the user to verify them.
@@ -221,4 +231,7 @@ There are two data flows. The **offline** flow runs once to build the knowledge 
 - ggml-org (2026). *llama.cpp* (release b12855). https://github.com/ggml-org/llama.cpp
 - Qwen Team (2026a). *Qwen3.5-4B* (model card). Hugging Face. https://huggingface.co/Qwen/Qwen3.5-4B
 - Qwen Team (2026b). *Qwen3.5-9B* (model card). Hugging Face. https://huggingface.co/Qwen/Qwen3.5-9B
-- TODO: Streamlit, nginx, Docker, pip-audit, Trivy.
+- OWASP GenAI Security Project (2025). *OWASP Top 10 for LLM Applications 2025*. https://genai.owasp.org/llm-top-10/
+- Aqua Security (2026). *Trivy* (version 0.76.2). https://github.com/aquasecurity/trivy
+- PyPA (2026). *pip-audit* (version 2.10.1). https://github.com/pypa/pip-audit
+- TODO: FastAPI, nginx, Docker, uv.
