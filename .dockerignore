@@ -1,0 +1,17 @@
+# Keep the Docker build context small and free of secrets.
+# Models and data are mounted as volumes at runtime, never baked into images.
+.git
+.env
+models
+data
+reports
+docs
+evaluation
+tests
+.devcontainer
+tools
+**/__pycache__
+**/*.pyc
+.venv
+venv
+*.zip

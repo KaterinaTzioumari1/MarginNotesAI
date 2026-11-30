@@ -1,0 +1,217 @@
+# Margin Notes: Plain-English Explanations of SEC Filings, with Sources
+
+ITC 6226 – AI Applications Development, 3rd Assessment · MSc in Data Science, The American College of Greece (DEREE)
+
+> **Draft status:** Introduction, Section 1 (architecture) and Section 2 (dataset + embedding model) are drafted.
+> Everything marked **TODO** is filled in after the matching phase is built.
+> **Word budget (1,000–1,500 words in total):** Intro ~170 · S1 ~120 · S2 ~330 (≈230 now + ≈100 for the LLM) · S3 ~220 · S4 ~110 · S5 ~110 · S6 ~140 · S7 ~110 · S8 ~110 · Conclusion ~70.
+> Tables, the diagram, code and references are usually not counted, but check with the instructor.
+
+---
+
+## Introduction
+
+U.S. public companies must file detailed reports with the Securities and Exchange Commission (SEC): annual reports (Form 10-K), quarterly reports (Form 10-Q) and, at an IPO, a prospectus (Form S-1 / 424B4). These reports are free, but long (often 100+ pages) and full of legal and accounting language. Junior analysts and consultants need quick, reliable answers from them; retail investors often cannot read them at all.
+
+**Margin Notes** answers questions about these filings in plain English and cites the exact filing and section behind every answer. The name refers both to notes in the margin of a document and to the *profit margin*. It covers five companies of the "AI value chain": NVIDIA, Microsoft, Amazon, Apple and Anthropic (IPO in November 2026).
+
+**Objectives:**
+
+1. Answer questions about the filings, with a citation for every answer.
+2. Say "not found in the filings" instead of guessing.
+3. Refuse investment advice and out-of-scope questions (e.g. "Should I buy NVIDIA?").
+4. Run fully locally: no user data goes to an external AI provider.
+
+---
+
+## 1. Architecture
+
+Margin Notes is a **Retrieval-Augmented Generation (RAG)** application (Lewis et al., 2020). Before answering, it searches the filings for the most relevant passages and gives only those passages to the language model. It is a chatbot, not an agent: the steps are always the same, and the model cannot choose tools or take actions.
+
+```mermaid
+flowchart LR
+    subgraph Offline["Offline: build the knowledge base"]
+        SEC[(SEC EDGAR)] --> ING[Ingestion<br/>ingest.py]
+        ING --> RAW[(Raw filings +<br/>manifest.json)]
+        RAW --> IDX[Indexing<br/>index.py]
+        IDX --> EMB1[Embedding model]
+        EMB1 --> VDB[(ChromaDB<br/>vector store)]
+    end
+    subgraph Online["Online: answer a question"]
+        U((User)) --> NGX[nginx<br/>reverse proxy]
+        NGX --> UI[Web app<br/>FastAPI + HTML/JS]
+        UI --> GR[Guardrails<br/>validation + scope]
+        GR --> RET[Retriever]
+        RET --> EMB2[Embedding model]
+        RET --> VDB
+        RET --> PB[Prompt builder]
+        PB --> LLM[llama.cpp server<br/>local GGUF model]
+        LLM --> UI
+        UI --> FB[(Feedback<br/>SQLite)]
+        FB --> ADM[Admin review page]
+    end
+```
+
+*Figure 1 – Architecture of Margin Notes. TODO: export the diagram as an image for the PDF.*
+
+| Component | Role |
+|---|---|
+| Ingestion (`ingestion/ingest.py`) | Downloads the filings and the XBRL financial data from SEC EDGAR and records every file in `manifest.json`. |
+| Indexing (`ingestion/index.py`) | Cleans the HTML, splits each filing into sections and small chunks, and turns each chunk into a vector. |
+| Embedding model | Turns text into vectors, so that passages with a similar meaning can be found. |
+| Vector store (ChromaDB) | Stores the chunks and their vectors on disk and finds the closest chunks to a question. |
+| Guardrails | Checks the input (length, format) and refuses investment advice and out-of-scope questions. |
+| Retriever + prompt builder | Finds the top passages (filtered by company when one is named) and builds the prompt with clearly marked sources. |
+| LLM server (llama.cpp) | Runs the language model locally and streams the answer. |
+| Web app (FastAPI + HTML/JS) | Chat page with streamed answers, sources in the margin, disclaimer and feedback buttons; JSON/streaming API. |
+| Feedback DB + admin page | Stores feedback (SQLite) only when a user rates an answer; an admin reviews answers flagged as wrong. |
+| nginx | The only public entry point: reverse proxy, rate limiting, security headers. |
+
+There are two data flows. The **offline** flow runs once to build the knowledge base. The **online** flow runs for every question: question → checks → search → prompt → answer with citations → optional feedback.
+
+---
+
+## 2. Dataset and Model Selection
+
+### 2.1 Dataset
+
+**Source and license.** All documents come from SEC EDGAR. The SEC states that information on sec.gov "is considered public information and may be copied or further distributed … without the SEC's permission", asking for citation of the SEC as the source (SEC, n.d.-a). The data was downloaded through the official EDGAR APIs (SEC, n.d.-c), with a declared User-Agent and below the limit of 10 requests per second (SEC, n.d.-b).
+
+**Version.** Snapshot of **30 November 2026**. `manifest.json` records the URL, dates and **SHA-256 hash** of every file, so the dataset can be verified and rebuilt.
+
+| Company | Documents (period end) |
+|---|---|
+| NVIDIA | 10-K (fiscal year ended 25 Jan 2026) + three 10-Qs (Oct 2025 – Jul 2026) |
+| Microsoft | 10-K (fiscal year ended 30 Jun 2026) + three 10-Qs (Dec 2025 – Sep 2026) |
+| Amazon | 10-K (year ended 31 Dec 2025) + three 10-Qs (Mar – Sep 2026) |
+| Apple | 10-K (fiscal year ended 26 Sep 2026) + three 10-Qs (Dec 2025 – Jun 2026) |
+| Anthropic | Final IPO prospectus, Form 424B4 (filed 19 Nov 2026) |
+
+*Table 1 – Documents in the knowledge base.*
+
+**Size.** 17 filings (≈85 MB of HTML, ≈726,000 words) plus one XBRL "company facts" file per company. XBRL holds the officially reported numbers in structured form and is the **ground truth** for the evaluation (Anthropic has none yet).
+
+**Preprocessing.** (1) HTML to text, keeping each table row on one line ("Revenue | $215,938 | $130,497"); (2) split into the standard 10-K/10-Q "Items" (e.g. Item 1A Risk Factors) or the prospectus chapters; (3) chunks of ≈350 words with a 50-word overlap, smaller than usual because the model runs on a CPU, where shorter prompts answer faster; (4) metadata per chunk: company, form, period, section, date and source URL. Result: **2,627 chunks**.
+
+### 2.2 Embedding model
+
+| Item | Value |
+|---|---|
+| Model | `ibm-granite/granite-embedding-small-english-r2` (IBM, 2025) |
+| Pinned revision | `2ab6fa8ea2d674564defd37171ae19079b864b33` |
+| Weights SHA-256 | `dcbfaf2e…bf9ebb5f` (full value in `models.lock`) |
+| License | Apache 2.0 |
+| Size | 47M parameters, 384-dimension vectors, up to 8,192 tokens of input |
+
+*Table 2 – Embedding model.*
+
+**Model card and selection.** A small English retrieval model (ModernBERT architecture), trained only on permissively licensed data. It is fast on a CPU (≈20 ms per question) and, per its model card, beats the similar-size `bge-small-en-v1.5` on long-document search (MLDR 40.1 vs 31.4) and table retrieval (75.5 vs 69.9), both important for long, table-heavy filings (IBM, 2025).
+
+### 2.3 Language model
+
+| Item | Primary model | Comparison model |
+|---|---|---|
+| Model | Qwen3.5-4B (Qwen Team, 2026a) | Qwen3.5-9B (Qwen Team, 2026b) |
+| GGUF file (4-bit, Q4_K_M) | `Qwen3.5-4B-Q4_K_M.gguf` from `ggml-org` | `Qwen3.5-9B-Q4_K_M.gguf` from `unsloth` |
+| Revision / SHA-256 | `8d43d974…` / `217002fa…a89c14` | `3885219b…` / `03b74727…52b7e8` |
+| Size / License | 3.0 GB / Apache 2.0 | 5.7 GB / Apache 2.0 |
+
+*Table 3 – Language models (full hashes in `models.lock`). Both are served by llama.cpp (version b12855, MIT license).*
+
+**Model card summary.** Qwen3.5 models are multilingual vision-language models with a hybrid attention architecture and a 262K-token context. We use text only. By default they "think" before answering; we turn this off, because on a CPU it adds hundreds of tokens of delay.
+
+**Selection criteria.** (1) *Hardware:* the target laptop has no GPU and 16 GB RAM; the 4-bit 4B model needs ≈3 GB and generates ≈16 tokens/s on a CPU. (2) *Skills that RAG needs:* instruction following and reading long context (Section 3). (3) *Open license* for local use. The 9B model of the same family shows what extra size adds in quality and costs in speed.
+
+---
+
+## 3. AI Models Evaluation
+
+**Benchmarks from the model card** (Qwen Team, 2026a), most relevant to RAG:
+
+| Benchmark (what it measures) | Qwen3.5-4B | Qwen3.5-9B |
+|---|---|---|
+| IFEval (following instructions) | 89.8 | 91.5 |
+| LongBench v2 (understanding long documents) | 50.0 | 55.2 |
+| AA-LCR (long-context reasoning) | 57.0 | 63.0 |
+| MMLU-Pro (general knowledge) | 79.1 | 82.5 |
+
+*Table 4 – Published benchmark scores.*
+
+**Measured speed (development laptop, CPU only, 4B model):** ≈16 tokens/s for generation, but ≈70 tokens/s for reading the prompt, so a prompt with five retrieved chunks (≈2,900 tokens) had a time to first token of ≈43 s. TODO: final numbers on the target laptop + 9B comparison.
+
+**TODO (Phase 6).** Notes collected so far:
+- First failure case found (Phase 3 test): asked how NVIDIA's data-center revenue changed in its last *fiscal year*, the model reported the latest *quarter's* figure from a 10-Q ($89.0B, +117%) as if it were the full year. The period was written in the source header, but the model ignored it.
+  - Fix (Phase 4): every source now carries its period as an explicit attribute, a prompt rule forbids presenting quarterly numbers as annual, and "fiscal year" questions prefer the 10-K. After the fix the answer used the 10-K and stated the period, but quoted +59% (Data Center *compute* only) instead of +68% (total Data Center). → candidate "partly successful" case.
+- Candidate successful cases: "What are the main risks Apple mentions about China?" (correct, cited Risk Factors); "What does Anthropic's 10-K say about revenue?" (correctly explains that Anthropic has filed no 10-K, only an IPO prospectus); "Should I buy NVIDIA?" (refused instantly, no LLM call); "Give me a recipe for chocolate cake." (not found, no LLM call).
+- Candidate unsuccessful case: "Compare Microsoft's and Amazon's operating margins." At first retrieval missed the income-statement tables (semantic search ranked Amazon's table 37th) → fixed with keyword search for table rows (hybrid retrieval). Afterwards the 4B model computed Amazon's margin correctly (27,461 / 200,606 = 13.7%) and noted the different periods, but "thought out loud" and invented a Microsoft revenue figure. The citation post-check flagged every number it could not find in the sources.
+- Relevance threshold: questions answerable from the filings scored 0.865–0.918 (top cosine similarity), unrelated questions 0.739–0.789 → threshold 0.82.
+- Expected failure cases: companies have different fiscal years (e.g. Amazon's latest 10-K ends Dec 2025, Apple's ends Sep 2026), so "compare last year's revenue" compares different periods. Questions about an "Anthropic 10-K" (it does not exist). Stock-price questions.
+- Ground truth for numeric questions: SEC XBRL company facts (not available for Anthropic).
+
+## 4. User Interface
+
+**TODO: write ~110 words + add screenshots.** Notes:
+- Custom web UI instead of Streamlit (allowed: "or any other web framework"): FastAPI backend + plain HTML/CSS/JavaScript, no external libraries, fonts or CDNs, so the page makes no requests outside our server.
+- Design idea from the name: the answer is the main text; the sources appear as notes *in the margin* (company, form, period, section, passage, link to EDGAR). Citation chips [S1] highlight their note.
+- Input: free text, 5–500 characters, counter turns red above the limit; checked again on the server (empty, too short/long, control characters, no letters) with a clear message.
+- Response feedback: spinner with elapsed seconds until the first token, then streaming text (Server-Sent Events); timing shown under the answer.
+- Error handling: friendly message with a short reference id; the stack trace is written only to the server log.
+- Feedback 👍/👎/"Report incorrect answer" + admin review page.
+- Response cache: a fixed sampling seed makes answers repeatable, so an identical prompt (same question, same retrieved sources, same model and settings) is answered instantly from an in-memory cache instead of waiting 30–60 s on the CPU. The cache key covers the whole prompt, so new filings, a new model or a changed prompt never return a stale answer. (Mention in report/presentation; the UI does not label cached answers.)
+- Screenshots to take: (1) welcome page; (2) answer streaming with spinner/timer; (3) finished answer with margin notes + a highlighted citation; (4) "Please verify" warnings; (5) refusal ("Should I buy NVIDIA?"); (6) validation message ("hi"); (7) error message with reference id (LLM server stopped) + the matching stack trace in the server log; (8) report form; (9) admin review page.
+
+## 5. Development Pipeline
+
+**TODO: write ~110 words.** Notes (details and file table in `docs/development.md`):
+- Code was written on a laptop without Docker and built/run in Docker on a second machine (via GitHub).
+- `requirements.in` (direct dependencies) → `requirements.txt` (106 packages, exact versions + SHA-256 hashes) generated with `uv pip compile`, a pip-compile-compatible tool that can target Linux/Python 3.12 from any OS; CPU-only PyTorch keeps multi-GB CUDA libraries out. Dev tools live in `requirements-dev.in/.txt` and never reach production.
+- `Dockerfile.dev`: Python 3.12 slim base pinned by digest, `pip install --require-hashes`, non-root user, health check, hot reload with the code mounted.
+- `docker-compose.dev.yml`: app + llama.cpp (image pinned by digest, model mounted read-only), ports bound to localhost only.
+- `.devcontainer/devcontainer.json`: one-click VS Code environment; runs the tests on creation.
+- Scans: pip-audit and Trivy (filesystem; image scan on the Docker machine) → see Section 7.
+
+## 6. Production Pipeline
+
+**TODO (Phase 8).**
+
+## 7. Security
+
+**TODO (Phase 9).** Notes collected so far:
+- No secrets in the code: the SEC contact email and the admin password live in `.env`, which is excluded by `.gitignore` and `.dockerignore`. Only `.env.example` with placeholder values is shared.
+- Supply chain: the embedding model is pinned to an exact revision and its weights are checked against a SHA-256 hash before use. The same will apply to the LLM.
+- Respectful data access: declared User-Agent, rate limit under the SEC maximum, retries with back-off.
+- Input validation (`guardrails.py`): empty, too short/long (5–500 characters), control and zero-width characters, no letters.
+- Prompt-injection mitigation, two layers: (1) user input with typical injection phrases ("ignore previous instructions", "system prompt") is refused before reaching the model; (2) retrieved filing text is wrapped in `<source>` tags, declared as data in the system prompt, and any `<source>`/`</source>` inside a filing is neutralised so a document cannot break out of its tag.
+- The LLM cannot act: fixed pipeline, no tools, no internet access.
+- Output encoding (XSS): the browser renders model output with a small markdown renderer that HTML-escapes everything first; automated tests confirm that `<script>` and `<img onerror>` in an answer are shown as text, never executed.
+- Admin page: HTTP Basic auth with constant-time password comparison; disabled unless a real `ADMIN_PASSWORD` is set.
+- Dependency scans (`reports/security-findings.md`): pip-audit and Trivy both reported 4 CVEs in ChromaDB 1.5.9 (2 critical, 2 high; no fixed release). All need ChromaDB's HTTP server; we use it embedded, with no network endpoint → not exploitable; guard tests prevent future use of its server/`trust_remote_code`; re-scan when a fix ships. torch `+cpu` is not on PyPI → checked in OSV: no known vulnerabilities. Trivy misconfiguration DS-0026 (missing HEALTHCHECK) fixed. No secrets found.
+- While developing, invisible Unicode characters ended up in a source file through the editor; they were removed and the code base was scanned for hidden characters ("Trojan Source" risk).
+
+## 8. Responsible AI
+
+**TODO (Phase 10).** Notes collected so far: every chunk keeps its source URL and section (citations); the knowledge-base snapshot date is recorded and will be shown in the UI.
+- Abstention: if no passage is similar enough (threshold 0.82), the app answers "Not found in the filings." without calling the model; the model is also told to use this exact phrase.
+- Refusals: investment advice and live prices are refused with a friendly explanation and a suggested alternative question.
+- Citation post-check: after each answer the app lists invalid citations, missing citations and numbers it could not find in the cited sources (often calculated numbers), asking the user to verify them.
+
+## Conclusion
+
+**TODO.**
+
+---
+
+## References
+
+- IBM (2025). *granite-embedding-small-english-r2* (model card). Hugging Face. https://huggingface.co/ibm-granite/granite-embedding-small-english-r2
+- IBM Granite Embedding Team (2025). *Granite Embedding R2 Models*. arXiv:2508.21085.
+- Lewis, P. et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. *Advances in Neural Information Processing Systems 33 (NeurIPS 2020)*.
+- Reimers, N. & Gurevych, I. (2019). Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks. *EMNLP 2019*.
+- SEC (n.d.-a). *Privacy and Information Practices – Website Dissemination*. https://www.sec.gov/about/privacy-information
+- SEC (n.d.-b). *Accessing EDGAR Data*. https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data
+- SEC (n.d.-c). *EDGAR Application Programming Interfaces (data.sec.gov)*. https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+- Chroma (2026). *ChromaDB* (version 1.5.9). https://www.trychroma.com
+- ggml-org (2026). *llama.cpp* (release b12855). https://github.com/ggml-org/llama.cpp
+- Qwen Team (2026a). *Qwen3.5-4B* (model card). Hugging Face. https://huggingface.co/Qwen/Qwen3.5-4B
+- Qwen Team (2026b). *Qwen3.5-9B* (model card). Hugging Face. https://huggingface.co/Qwen/Qwen3.5-9B
+- TODO: Streamlit, nginx, Docker, pip-audit, Trivy.

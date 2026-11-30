@@ -1,0 +1,14 @@
+# Development-only tools - installed in the dev image / devcontainer, NOT in production.
+# "-c requirements.txt" keeps every shared package at exactly the production version.
+#
+#   uv pip compile requirements-dev.in -o requirements-dev.txt --generate-hashes --emit-index-url \
+#       --python-version 3.12 --python-platform x86_64-manylinux_2_28 \
+#       --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu \
+#       --index-strategy unsafe-best-match
+
+-r requirements.in
+-c requirements.txt
+
+pytest                  # unit tests
+httpx                   # required by FastAPI's TestClient
+pip-audit               # scans dependencies for known vulnerabilities (PyPI / OSV advisories)

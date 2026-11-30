@@ -1,0 +1,30 @@
+# Which companies and which SEC filings make up the knowledge base.
+#
+# CIKs are NOT hardcoded here: ingest.py resolves each ticker to its CIK from
+# https://www.sec.gov/files/company_tickers.json at run time.
+#
+# `forms` maps an SEC form type to how many of the most recent filings of that
+# type to download (exact form match, so amendments like "10-K/A" are ignored).
+
+companies:
+  - ticker: NVDA
+    role: "Chips"
+    forms: {"10-K": 1, "10-Q": 3}
+
+  - ticker: MSFT
+    role: "Cloud / AI platform"
+    forms: {"10-K": 1, "10-Q": 3}
+
+  - ticker: AMZN
+    role: "Cloud (AWS), Anthropic investor"
+    forms: {"10-K": 1, "10-Q": 3}
+
+  - ticker: AAPL
+    role: "Consumer / on-device AI"
+    forms: {"10-K": 1, "10-Q": 3}
+
+  # Anthropic IPO'd in Nov 2026 and has no 10-K/10-Q yet. The 424B4 is the
+  # final prospectus; it supersedes the S-1 and its S-1/A amendments.
+  - ticker: ANT
+    role: "AI models"
+    forms: {"424B4": 1}

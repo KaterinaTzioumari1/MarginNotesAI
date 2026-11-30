@@ -1,0 +1,55 @@
+# Development environment: the app (hot reload) + the local LLM server.
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#   -> http://localhost:8000
+#
+# Data (data/) and models (models/) live in the repository folder and are mounted,
+# so they survive container rebuilds. See docs/development.md for the full setup.
+
+name: margin-notes-dev
+
+services:
+  # llama.cpp server running the pinned GGUF model (OpenAI-compatible API on port 8080).
+  llm:
+    # Pinned by digest = llama.cpp release b12855 (see models.lock).
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+    command:
+      - "-m"
+      - "/models/llm/${LLM_MODEL_FILE:-Qwen3.5-4B-Q4_K_M.gguf}"   # set LLM_MODEL_FILE to try the 9B model
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-c"
+      - "8192"            # context window (prompt + answer) in tokens
+      - "-np"
+      - "1"               # one request at a time on a CPU
+      - "--reasoning"
+      - "off"             # Qwen3.5 "thinking" off: much faster on a CPU
+      - "--metrics"       # Prometheus metrics at /metrics (profiling)
+    volumes:
+      - ./models:/models:ro          # read-only: the server never changes the model
+    ports:
+      - "127.0.0.1:8080:8080"        # dev only: lets you call the LLM directly from the host
+    # The image already has a HEALTHCHECK (curl http://localhost:8080/health).
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+    volumes:
+      - .:/workspace                 # live source code -> hot reload
+    env_file:
+      - path: .env                   # SEC_USER_AGENT, ADMIN_PASSWORD (never committed)
+        required: false
+    environment:
+      LLM_BASE_URL: http://llm:8080/v1      # service name "llm" on the compose network
+      LLM_MODEL_KEY: "${LLM_MODEL_KEY:-primary}"
+    ports:
+      - "127.0.0.1:8000:8000"        # only reachable from this computer
+    depends_on:
+      llm:
+        condition: service_healthy   # start the app when the model is loaded

@@ -1,0 +1,48 @@
+# Pinned AI models (YAML). Model weights are NEVER committed or zipped; they are
+# downloaded from Hugging Face at these exact revisions and verified by SHA-256.
+#
+# - revision: the Hugging Face git commit hash -> the exact same files every time.
+# - sha256:   hash of the weights file, checked after download (supply-chain safety).
+
+embedding:
+  repo: ibm-granite/granite-embedding-small-english-r2
+  revision: 2ab6fa8ea2d674564defd37171ae19079b864b33
+  file: model.safetensors
+  sha256: dcbfaf2ee50d358763cbc0c08e5b045ecbf6aeb02dc0e86ffb910029bf9ebb5f
+  size_bytes: 95332048
+  license: Apache-2.0
+  params: 47M
+  embedding_dim: 384
+  max_tokens: 8192
+
+# Language models (GGUF files served by llama.cpp). Only one runs at a time.
+# Chosen for a CPU-only laptop (AMD Ryzen 5, 16 GB RAM, no GPU).
+llm:
+  # Primary model: small enough for usable speed on a CPU.
+  primary:
+    repo: ggml-org/Qwen3.5-4B-GGUF            # published by the llama.cpp team
+    revision: 8d43d974efc48399cb58957ad49c8b26bf5a109c
+    file: Qwen3.5-4B-Q4_K_M.gguf
+    sha256: 217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14
+    size_bytes: 3030000000                    # ~3.03 GB
+    base_model: Qwen/Qwen3.5-4B @ 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+    license: Apache-2.0
+    quantization: Q4_K_M (4-bit)
+
+  # Comparison model: same family, about twice the size -> isolates the effect of model size.
+  comparison:
+    repo: unsloth/Qwen3.5-9B-GGUF
+    revision: 3885219b6810b007914f3a7950a8d1b469d598a5
+    file: Qwen3.5-9B-Q4_K_M.gguf
+    sha256: 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8
+    size_bytes: 5680000000                    # ~5.68 GB
+    base_model: Qwen/Qwen3.5-9B
+    license: Apache-2.0
+    quantization: Q4_K_M (4-bit)
+
+# Inference server, pinned by immutable image digest (the tag "server" moves daily).
+llama_cpp:
+  version: b12855
+  image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
+  source_revision: 9a278b02b83d476d7c9758c8c91e32392f896e66
+  license: MIT
