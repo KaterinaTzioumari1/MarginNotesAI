@@ -43,9 +43,10 @@ def preferred_form(question: str) -> str | None:
     q = question.lower()
     if re.search(r"\b(ipo|prospectus|s-1|424b\d?)\b", q):
         return "424B4"
-    if re.search(r"\b(10-?q|quarter|quarterly|q[1-4])\b", q):
+    # Plurals count too ("their most recent quarters", "their latest fiscal years").
+    if re.search(r"\b(10-?q|quarters?|quarterly|q[1-4])\b", q):
         return "10-Q"
-    if re.search(r"\b(10-?k|annual|fiscal year|full year|last year|fy ?\d{2,4})\b", q):
+    if re.search(r"\b(10-?k|annual|fiscal years?|full years?|last years?|fy ?\d{2,4})\b", q):
         return "10-K"
     return None
 
