@@ -69,6 +69,8 @@ flowchart LR
 
 There are two data flows. The **offline** flow runs once to build the knowledge base. The **online** flow runs for every question: question → checks → search → prompt → answer with citations → optional feedback.
 
+The app does **not search the web**. Answers come only from a local snapshot of the filings; in production the app and the model have no internet access at all. The EDGAR links in the citations are for the user to verify the original, opened by the user's browser. This keeps sources checkable, questions private and results repeatable; the trade-off is that new filings appear only after the knowledge base is rebuilt, so the snapshot date is always shown.
+
 ---
 
 ## 2. Dataset and Model Selection
