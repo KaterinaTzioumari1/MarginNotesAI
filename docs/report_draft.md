@@ -172,7 +172,14 @@ There are two data flows. The **offline** flow runs once to build the knowledge 
 
 ## 6. Production Pipeline
 
-**TODO (Phase 8).**
+**TODO: write ~140 words + profiling table from the target laptop.** Notes:
+- `Dockerfile.prod`: multi-stage build; the runtime image has the locked packages but no pip, compilers, tests or secrets; non-root user; health check; offline at run time with telemetry disabled.
+- `docker-compose.prod.yml`: three services (nginx, app, llama.cpp) + a one-off `setup` profile for downloads and indexing. Only nginx publishes a port; app and model sit on internal networks without internet. Read-only file systems, all Linux capabilities dropped, CPU/memory limits, restart policies, log rotation. Images pinned by digest.
+- `nginx-default.conf`: reverse proxy, unbuffered streaming for answers, rate limiting (6 questions/min per user), 16 KB request limit, security headers (CSP, nosniff, frame denial, referrer policy).
+- Model weights and data are mounted, not baked into images; `scripts/download_model.py` checks SHA-256.
+- README.md: 7 steps for users (settings → build → setup → up → use → admin → stop).
+- Profiling: `scripts/profile.sh` → TTFT and tokens/s per question (cold start, warm, comparison, repeated question) + peak CPU/memory per container (docker stats); GPU: none (CPU-only). TODO numbers from the personal laptop.
+- Found while preparing production: ChromaDB sends anonymous telemetry by default → disabled, so the claim "no data leaves the machine" holds (and the production network blocks outbound traffic anyway).
 
 ## 7. Security
 

@@ -24,6 +24,15 @@ def test_chromadb_is_only_used_embedded():
     assert offenders == [], f"ChromaDB server/HTTP client used in: {offenders}"
 
 
+def test_chromadb_is_opened_only_with_telemetry_off():
+    # Every client must come from app.config.open_chroma(), which sets anonymized_telemetry=False.
+    offenders = [str(f.relative_to(ROOT)) for f in project_python_files()
+                 if "PersistentClient(" in f.read_text("utf-8") and f.name != "config.py"]
+    assert offenders == [], f"Open ChromaDB via app.config.open_chroma() instead: {offenders}"
+    from app.config import open_chroma
+    assert "anonymized_telemetry=False" in Path(open_chroma.__code__.co_filename).read_text("utf-8")
+
+
 def test_no_remote_code_execution_from_model_repos():
     offenders = [str(f.relative_to(ROOT)) for f in project_python_files()
                  if re.search(r"trust_remote_code\s*=\s*True", f.read_text("utf-8"))]

@@ -38,10 +38,10 @@ from dotenv import load_dotenv
 
 # --- Paths and constants -----------------------------------------------------
 
+from app.config import DATA_DIR, MANIFEST_FILE, RAW_DIR  # noqa: E402  (DATA_DIR = ./data or /data in Docker)
+
 ROOT = Path(__file__).resolve().parent.parent          # repository root
 SOURCES_FILE = ROOT / "ingestion" / "sources.yaml"
-RAW_DIR = ROOT / "data" / "raw"
-MANIFEST_FILE = ROOT / "data" / "manifest.json"
 
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
@@ -159,12 +159,12 @@ def resolve_ciks(client: SecClient, tickers: list[str]) -> dict[str, dict]:
 
 def download(client: SecClient, url: str, path: Path, force: bool) -> None:
     if path.exists() and not force:
-        log.info("  already downloaded: %s", path.relative_to(ROOT))
+        log.info("  already downloaded: %s", path.relative_to(DATA_DIR))
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     response = client.get(url)
     path.write_bytes(response.content)
-    log.info("  downloaded %s (%.1f MB)", path.relative_to(ROOT), len(response.content) / 1e6)
+    log.info("  downloaded %s (%.1f MB)", path.relative_to(DATA_DIR), len(response.content) / 1e6)
 
 
 def manifest_entry(kind: str, ticker: str, company: dict, url: str, path: Path, **extra) -> dict:
@@ -175,7 +175,7 @@ def manifest_entry(kind: str, ticker: str, company: dict, url: str, path: Path, 
         "cik": company["cik"],
         **extra,
         "source_url": url,
-        "local_path": path.relative_to(ROOT).as_posix(),
+        "local_path": path.relative_to(DATA_DIR).as_posix(),   # e.g. raw/NVDA/10-K_....htm
         "sha256": sha256_of(path),
         "size_bytes": path.stat().st_size,
     }
@@ -224,7 +224,7 @@ def run(force: bool = False) -> dict:
     }
     MANIFEST_FILE.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST_FILE.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    log.info("Wrote %s with %d files", MANIFEST_FILE.relative_to(ROOT), len(entries))
+    log.info("Wrote %s with %d files", MANIFEST_FILE, len(entries))
     return manifest
 
 

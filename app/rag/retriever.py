@@ -25,10 +25,8 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-import chromadb
-
-from app.config import (CANDIDATES_PER_COMPANY, CHROMA_DIR, COLLECTION_NAME, CONTEXT_CHAR_BUDGET,
-                        FORM_BOOST, MAX_SOURCES)
+from app.config import (CANDIDATES_PER_COMPANY, COLLECTION_NAME, CONTEXT_CHAR_BUDGET, FORM_BOOST, MAX_SOURCES,
+                        open_chroma)
 from app.rag.embedder import embed
 
 
@@ -97,7 +95,7 @@ def keep_table_in_top(ranked: list[tuple[bool, "Source"]], position: int = 1) ->
 
 @lru_cache(maxsize=1)
 def _collection():
-    return chromadb.PersistentClient(path=str(CHROMA_DIR)).get_collection(COLLECTION_NAME)
+    return open_chroma().get_collection(COLLECTION_NAME)
 
 
 def _strip_header(text: str) -> str:
