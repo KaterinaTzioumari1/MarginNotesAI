@@ -25,9 +25,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 
-import chromadb
-
-from app.config import (CHROMA_DIR, CHUNK_WORDS, CHUNKS_FILE, COLLECTION_NAME, INDEX_INFO_FILE,
+from app.config import (CHROMA_DIR, CHUNK_WORDS, CHUNKS_FILE, COLLECTION_NAME, INDEX_INFO_FILE, data_file, open_chroma,
                         MANIFEST_FILE, OVERLAP_WORDS, ROOT, load_models_lock)
 from app.rag.embedder import embed
 from ingestion.html_to_text import html_to_text
@@ -82,7 +80,7 @@ def period_label(entry: dict) -> str:
 
 def build_chunks(entry: dict) -> list[dict]:
     """All chunks (text + metadata) of one filing."""
-    text = html_to_text((ROOT / entry["local_path"]).read_bytes())
+    text = html_to_text(data_file(entry["local_path"]).read_bytes())
     period = period_label(entry)
     chunks = []
     for section in split_sections(text, entry["form"]):
@@ -127,7 +125,7 @@ def run() -> None:
     vectors = embed([c["text"] for c in all_chunks], show_progress=True)
     embed_seconds = time.perf_counter() - started
 
-    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+    client = open_chroma()          # telemetry off (see app/config.py)
     if COLLECTION_NAME in [c.name for c in client.list_collections()]:
         client.delete_collection(COLLECTION_NAME)
     collection = client.create_collection(
@@ -161,7 +159,7 @@ def run() -> None:
         "embedding_seconds": round(embed_seconds, 1),
     }
     INDEX_INFO_FILE.write_text(json.dumps(info, indent=2), encoding="utf-8")
-    log.info("Indexed %d chunks in %.0fs -> %s", len(all_chunks), embed_seconds, CHROMA_DIR.relative_to(ROOT))
+    log.info("Indexed %d chunks in %.0fs -> %s", len(all_chunks), embed_seconds, CHROMA_DIR)
 
 
 if __name__ == "__main__":

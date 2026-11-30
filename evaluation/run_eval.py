@@ -33,14 +33,14 @@ from pathlib import Path
 
 import requests
 
-from app.config import LLM_BASE_URL, ROOT
+from app.config import LLM_BASE_URL, RAW_DIR, ROOT
 from app.rag.citations import _candidates, _is_trivial, _numbers
 from app.rag.llm_client import LLMClient
 from app.rag.pipeline import answer
 
 TEST_SET = ROOT / "evaluation" / "test_set.json"
 REPORTS = ROOT / "reports"
-RAW = ROOT / "data" / "raw"
+RAW = RAW_DIR
 TOLERANCE = 0.01          # 1% relative tolerance for numeric answers
 
 log = logging.getLogger("eval")

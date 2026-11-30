@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "data"))
 MODELS_DIR = Path(os.getenv("MODELS_DIR", ROOT / "models"))
 
+RAW_DIR = DATA_DIR / "raw"                       # downloaded filings + XBRL facts
 MANIFEST_FILE = DATA_DIR / "manifest.json"       # written by ingestion/ingest.py
 CHROMA_DIR = DATA_DIR / "chroma"                 # ChromaDB persistent storage
 CHUNKS_FILE = DATA_DIR / "chunks.jsonl"          # every chunk as JSON (for evaluation / debugging)
@@ -23,6 +24,23 @@ INDEX_INFO_FILE = DATA_DIR / "index_info.json"   # how the index was built
 MODELS_LOCK_FILE = ROOT / "models.lock"
 
 COLLECTION_NAME = "filings"
+
+
+def data_file(local_path: str) -> Path:
+    """Absolute path of a file listed in manifest.json ("local_path" is relative to DATA_DIR).
+    Older manifests stored "data/raw/..." (relative to the repo); that form is still accepted."""
+    return DATA_DIR / local_path.removeprefix("data/")
+
+
+def open_chroma():
+    """The ChromaDB client used everywhere (indexing and retrieval).
+
+    ChromaDB sends anonymous usage telemetry (PostHog) by default. It is switched off:
+    Margin Notes promises that no data leaves the machine.
+    """
+    import chromadb
+    from chromadb.config import Settings
+    return chromadb.PersistentClient(path=str(CHROMA_DIR), settings=Settings(anonymized_telemetry=False))
 
 # Chunking. Smaller than the usual 800-1000 tokens on purpose: the LLM runs on a
 # CPU, where every extra prompt token adds to the time-to-first-token.

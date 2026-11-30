@@ -35,6 +35,12 @@ def test_document_url_removes_dashes_from_accession():
     assert url == "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm"
 
 
+def test_manifest_paths_are_relative_to_data_dir_old_and_new_format():
+    from app.config import DATA_DIR, data_file
+    assert data_file("raw/NVDA/10-K.htm") == DATA_DIR / "raw" / "NVDA" / "10-K.htm"
+    assert data_file("data/raw/NVDA/10-K.htm") == DATA_DIR / "raw" / "NVDA" / "10-K.htm"   # older manifests
+
+
 def test_local_filename_replaces_slash_in_form():
     filing = {"period_end": None, "filing_date": "2026-11-17", "accession": "x-2"}
     assert local_filename("S-1/A", filing) == "S-1-A_2026-11-17_x-2.htm"

@@ -1,0 +1,59 @@
+# Production image for the Margin Notes web app (FastAPI + RAG pipeline).
+#
+# Multi-stage build:
+#   1. "builder" installs the locked packages (requirements.txt, SHA-256 verified) into a
+#      virtual environment, then removes pip/setuptools from it.
+#   2. "runtime" copies only that environment and the application code onto a fresh slim
+#      base: no pip, no compilers, no dev tools, no tests, no secrets.
+# The image runs as a non-root user and has a health check. Models and data are NOT in the
+# image: they are mounted at run time (/models read-only, /data read-write).
+
+# ---------- Stage 1: build the Python environment ----------
+FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS builder
+
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --require-hashes -r /tmp/requirements.txt \
+    && pip uninstall -y pip setuptools wheel   # the runtime never installs anything
+
+# ---------- Stage 2: minimal runtime ----------
+FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
+
+# Unprivileged system user (no login shell, no home directory).
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+
+# The base image's own pip is not needed at run time either.
+RUN python -m pip uninstall -y pip setuptools wheel
+
+# Paths of the mounted volumes.
+ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    DATA_DIR=/data MODELS_DIR=/models
+# Offline at run time (models come from /models only) and no telemetry from any library.
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 ANONYMIZED_TELEMETRY=False
+# Writable caches go to /tmp, because the container file system is mounted read-only.
+ENV HOME=/tmp XDG_CACHE_HOME=/tmp/.cache HF_HOME=/tmp/hf
+
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /srv/margin-notes
+# Only what the app and the one-off setup commands need (see .dockerignore too).
+COPY --chown=root:root app/ app/
+COPY --chown=root:root ingestion/ ingestion/
+COPY --chown=root:root scripts/download_model.py scripts/profile.py scripts/
+COPY --chown=root:root models.lock ./
+
+USER app
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=4)"
+
+# One worker: the LLM processes one request at a time anyway (CPU).
+# --proxy-headers: trust X-Forwarded-For from nginx (the only client on the internal network).
+# --no-server-header: do not advertise the server software.
+CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", \
+     "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
