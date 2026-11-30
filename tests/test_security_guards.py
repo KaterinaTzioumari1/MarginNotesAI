@@ -2,7 +2,7 @@
 
 pip-audit reports CVE-2026-45829, -45830, -45831 and -45833 for chromadb 1.5.9 (no fixed
 version yet). All of them need ChromaDB's HTTP server (/api/v2 endpoints, RBAC auth) and/or
-`trust_remote_code`. Margin Notes only uses the embedded PersistentClient inside the app
+`trust_remote_code`. Margin Notes AI only uses the embedded PersistentClient inside the app
 process, so no ChromaDB network endpoint exists. These tests fail if that ever changes.
 """
 

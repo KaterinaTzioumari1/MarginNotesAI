@@ -1,5 +1,5 @@
 {
-  "description": "Margin Notes evaluation set. Knowledge-base snapshot 2026-11-30. Numeric ground truth comes from SEC XBRL company facts (data/raw/<TICKER>/companyfacts.json): concept + period end + duration (Y = fiscal year, Q = quarter). Anthropic has no XBRL financials, so its IPO numbers were checked by hand in the 424B4 prospectus.",
+  "description": "Margin Notes AI evaluation set. Knowledge-base snapshot 2026-11-30. Numeric ground truth comes from SEC XBRL company facts (data/raw/<TICKER>/companyfacts.json): concept + period end + duration (Y = fiscal year, Q = quarter). Anthropic has no XBRL financials, so its IPO numbers were checked by hand in the 424B4 prospectus.",
   "fields": {
     "expect": "answer | refuse | abstain (= 'Not found in the filings')",
     "truth": "numbers the answer must contain (1% tolerance; any common unit such as $X billion or $X million is accepted)",

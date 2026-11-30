@@ -1,4 +1,4 @@
-// Margin Notes - chat page logic (plain JavaScript, no external libraries).
+// Margin Notes AI - chat page logic (plain JavaScript, no external libraries).
 //
 // Flow for one question:
 //   POST /api/ask  ->  Server-Sent Events:

@@ -1,4 +1,4 @@
-// Margin Notes - admin review page. The browser already sent the admin password
+// Margin Notes AI - admin review page. The browser already sent the admin password
 // (HTTP Basic) to open /admin, and re-sends it automatically for /api/admin/* calls.
 
 "use strict";

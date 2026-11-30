@@ -1,6 +1,6 @@
 # Responsible AI
 
-How Margin Notes keeps a human in the loop, what it is honest about, and where it fails.
+How Margin Notes AI keeps a human in the loop, what it is honest about, and where it fails.
 Draft terms for users: `EULA.md`.
 
 ## Human in the loop

@@ -11,7 +11,7 @@ Scans run on 2026-11-30 (development laptop). Raw outputs: `pip-audit.txt`,
 - **What they need:** all four are in ChromaDB's **HTTP server**: code injection through the
   `/api/v2/.../collections` endpoints with `trust_remote_code=true`, and missing tenant checks
   in its RBAC authorization provider.
-- **Exposure in Margin Notes: not exploitable.** The app uses ChromaDB only as an **embedded
+- **Exposure in Margin Notes AI: not exploitable.** The app uses ChromaDB only as an **embedded
   library** (`chromadb.PersistentClient`) inside the app process. No ChromaDB server is started,
   no ChromaDB port exists, and the only network entry point in production is nginx → the app.
   `trust_remote_code` is never used; embeddings are computed by our own pinned model.

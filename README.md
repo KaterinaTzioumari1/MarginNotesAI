@@ -1,8 +1,8 @@
-# Margin Notes
+# Margin Notes AI
 
 *Plain-English explanations of SEC filings, with sources.*
 
-Margin Notes is a local AI assistant that answers questions about the official SEC filings
+Margin Notes AI is a local AI assistant that answers questions about the official SEC filings
 (10-K annual reports, 10-Q quarterly reports and the IPO prospectus) of five companies in the
 AI value chain: **NVIDIA, Microsoft, Amazon, Apple and Anthropic**. Every answer cites the exact
 filing and section it comes from, shown as notes in the margin.
@@ -34,8 +34,8 @@ All commands are run from the project folder.
 **1. Get the code**
 
 ```bash
-git clone https://github.com/KaterinaTzioumari1/MarginNotesAI.git margin-notes
-cd margin-notes
+git clone https://github.com/KaterinaTzioumari1/MarginNotesAI.git
+cd MarginNotesAI
 ```
 
 **2. Create your settings file**
@@ -47,7 +47,7 @@ cp .env.example .env
 Open `.env` and set:
 
 - `SEC_USER_AGENT` — an app name and **your contact e-mail** (required by the SEC for downloads),
-  e.g. `"MarginNotes jane.doe@example.org"`
+  e.g. `"MarginNotesAI jane.doe@example.org"`
 - `ADMIN_PASSWORD` — a strong password for the review page (`/admin`)
 
 Optional: `HOST_PORT` (default 8080), `BIND_ADDRESS` (default `127.0.0.1`; use `0.0.0.0` to allow
@@ -71,7 +71,7 @@ docker compose -f docker-compose.prod.yml --profile setup run --rm setup python 
 The first command downloads ~3.2 GB and checks every file against the SHA-256 in `models.lock`.
 Indexing takes about 10 minutes on a laptop CPU.
 
-**5. Start Margin Notes**
+**5. Start Margin Notes AI**
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d

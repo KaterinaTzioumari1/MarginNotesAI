@@ -36,7 +36,7 @@ def open_chroma():
     """The ChromaDB client used everywhere (indexing and retrieval).
 
     ChromaDB sends anonymous usage telemetry (PostHog) by default. It is switched off:
-    Margin Notes promises that no data leaves the machine.
+    Margin Notes AI promises that no data leaves the machine.
     """
     import chromadb
     from chromadb.config import Settings
@@ -95,7 +95,7 @@ OTHER_COMPANIES = ["tesla", "google", "alphabet", "meta", "facebook", "openai", 
 
 
 # --- Web app (Phase 5) ---------------------------------------------------------
-APP_NAME = "Margin Notes"
+APP_NAME = "Margin Notes AI"
 APP_TAGLINE = "Plain-English explanations of SEC filings, with sources."
 WEB_DIR = ROOT / "app" / "web"                       # HTML / CSS / JS served by app/server.py
 FEEDBACK_DB = DATA_DIR / "feedback.sqlite3"

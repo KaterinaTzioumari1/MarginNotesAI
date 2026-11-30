@@ -2,7 +2,7 @@
 // "Dev Containers: Reopen in Container" starts docker-compose.dev.yml (app + llm) and
 // attaches VS Code to the "app" container. See docs/development.md.
 {
-  "name": "Margin Notes (dev)",
+  "name": "Margin Notes AI (dev)",
   "dockerComposeFile": ["../docker-compose.dev.yml"],
   "service": "app",
   "runServices": ["app", "llm"],
@@ -11,7 +11,7 @@
   "shutdownAction": "stopCompose",
   "forwardPorts": [8000],
   "portsAttributes": {
-    "8000": { "label": "Margin Notes", "onAutoForward": "openBrowser" }
+    "8000": { "label": "Margin Notes AI", "onAutoForward": "openBrowser" }
   },
   "customizations": {
     "vscode": {

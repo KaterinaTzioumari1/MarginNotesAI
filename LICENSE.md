@@ -31,7 +31,7 @@ change the MIT License above.
 
 ### Status and scope
 
-Margin Notes is a university project (ITC 6226 – AI Applications Development, MSc in Data
+Margin Notes AI is a university project (ITC 6226 – AI Applications Development, MSc in Data
 Science, The American College of Greece). It is not production-grade software, not a security
 audit, and it does not provide investment, financial, legal or security advice. Terms for end
 users of a running instance are drafted in `EULA.md`.
