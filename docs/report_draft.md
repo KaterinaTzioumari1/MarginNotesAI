@@ -13,7 +13,7 @@ ITC 6226 – AI Applications Development, 3rd Assessment · MSc in Data Science,
 
 U.S. public companies must file detailed reports with the Securities and Exchange Commission (SEC): annual reports (Form 10-K), quarterly reports (Form 10-Q) and, at an IPO, a prospectus (Form S-1 / 424B4). These reports are free, but long (often 100+ pages) and full of legal and accounting language. Junior analysts and consultants need quick, reliable answers from them; retail investors often cannot read them at all.
 
-**Margin Notes AI** answers questions about these filings in plain English and cites the exact filing and section behind every answer. The name refers both to notes in the margin of a document and to the *profit margin*. It covers five companies of the "AI value chain": NVIDIA, Microsoft, Amazon, Apple and Anthropic (IPO in November 2026).
+**Margin Notes AI** answers questions about these filings in plain English and cites the exact filing and section behind every answer. The name refers both to notes in the margin of a document and to the *profit margin*; "AI" tells users from the start that the answers are machine-generated. It covers five companies of the "AI value chain": NVIDIA, Microsoft, Amazon, Apple and Anthropic (IPO in November 2026).
 
 **Objectives:**
 
