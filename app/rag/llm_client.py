@@ -17,7 +17,12 @@ from dataclasses import dataclass
 
 import requests
 
-from app.config import LLM_BASE_URL, LLM_MAX_TOKENS, LLM_SAMPLING, LLM_TIMEOUT_SECONDS
+from app.config import LLM_API_KEY, LLM_BASE_URL, LLM_MAX_TOKENS, LLM_SAMPLING, LLM_TIMEOUT_SECONDS
+
+
+def auth_headers(api_key: str = LLM_API_KEY) -> dict:
+    """Authorization header for llama.cpp when an API key is configured."""
+    return {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
 
 class LLMUnavailableError(RuntimeError):
@@ -66,7 +71,7 @@ class LLMClient:
 
         try:
             response = requests.post(f"{self.base_url}/chat/completions", json=payload,
-                                     stream=True, timeout=self.timeout)
+                                     headers=auth_headers(), stream=True, timeout=self.timeout)
         except requests.RequestException as exc:
             raise LLMUnavailableError(f"Cannot reach the LLM server at {self.base_url}") from exc
         if response.status_code != 200:

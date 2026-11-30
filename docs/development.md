@@ -65,6 +65,10 @@ LLM_MODEL_FILE=Qwen3.5-9B-Q4_K_M.gguf LLM_MODEL_KEY=comparison docker compose -f
 docker compose -f docker-compose.dev.yml run --rm --no-deps app \
   pip-audit -r requirements.txt --require-hashes --disable-pip > reports/pip-audit.txt
 
+# Our own code: static security analysis (SAST)
+docker compose -f docker-compose.dev.yml run --rm --no-deps app \
+  bandit -r app ingestion evaluation scripts -f txt -o reports/bandit.txt
+
 # Container image (OS packages + Python packages inside the built image), pinned Trivy version
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
   image marginnotesai-dev-app > reports/trivy-image-dev.txt

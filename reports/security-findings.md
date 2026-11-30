@@ -39,7 +39,17 @@ Scans run on 2026-11-30 (development laptop). Raw outputs: `pip-audit.txt`,
 - **Fixed:** added a `HEALTHCHECK` that calls `/healthz` with Python (no curl in the image).
   Re-scan: 0 misconfigurations.
 
-## 4. Secrets
+## 4. Bandit (static analysis of our own code)
+
+| Finding | Assessment | Fix |
+|---|---|---|
+| B608 (medium) SQL built with an f-string in `app/db/feedback.py` | Not exploitable (the inserted part came only from fixed strings; user input was a `?` parameter), but a risky pattern | Replaced by fixed, complete SQL statements |
+| B615 ×2 (medium) Hugging Face download "without revision" in `app/rag/embedder.py` | False positive: the revision was passed through `**kwargs`, invisible to Bandit | Revision now passed explicitly in both calls |
+| B101 (low) `assert` in `scripts/make_deliverables.py` | **Real:** with `python -O` the "never package .env" check would disappear | Replaced by an explicit check that stops the script |
+
+Re-scan: **0 issues**, no `# nosec` suppressions (`reports/bandit.txt`).
+
+## 5. Secrets
 
 - Trivy secret scan of the repository: **no secrets found**. `.env` is excluded by `.gitignore`
   and `.dockerignore`; only `.env.example` with placeholders is shared.

@@ -197,20 +197,25 @@ Both models fail in the same characteristic ways: misreading tables and calculat
 
 ## 6. Production Pipeline
 
-**TODO: write ~140 words + profiling table from the target laptop.** Notes:
+**Draft text (in progress — the rest after profiling on the target laptop):**
+
+*Binary file:* not applicable. The code is open source (MIT) and ships as source; the only binaries are the model weights (3–6 GB), which are not redistributed but downloaded from the official source and verified by SHA-256 against `models.lock`.
+
+**TODO: write the rest (~110 words) + profiling table from the target laptop.** Notes:
 - `Dockerfile.prod`: multi-stage build following the course's reference Dockerfile: OS packages upgraded; **pip-audit runs during the build and fails it on any new vulnerability** (the four reviewed ChromaDB advisories are excluded by ID); packages installed with `uv pip sync` (hashes required, pre-built wheels only) and checked with `uv pip check`. The runtime image has the locked packages but no pip, uv, compilers, tests or secrets; non-root user; health check; offline at run time with telemetry disabled. Differences from the reference: multi-stage (build tools never reach the runtime image), base image and tool versions pinned, caches in /tmp because the file system is read-only, source code not compiled to .so (the project is open source).
 - `docker-compose.prod.yml`: three services (nginx, app, llama.cpp) + a one-off `setup` profile for downloads and indexing. Only nginx publishes a port; app and model sit on internal networks without internet. Read-only file systems, all Linux capabilities dropped, CPU/memory limits, restart policies, log rotation. Images pinned by digest.
 - `nginx-default.conf`: reverse proxy, unbuffered streaming for answers, rate limiting (6 questions/min per user), 16 KB request limit, security headers (CSP, nosniff, frame denial, referrer policy).
 - Model weights and data are mounted, not baked into images; `scripts/download_model.py` checks SHA-256.
+- "Binary file (if applicable)": not applicable. The code is open source (MIT) and ships as source; the only binaries are the model weights (3–6 GB), which are not redistributed but downloaded and verified by SHA-256 against `models.lock`.
 - README.md: 7 steps for users (settings → build → setup → up → use → admin → stop).
 - Profiling: `scripts/profile.sh` → TTFT and tokens/s per question (cold start, warm, comparison, repeated question) + peak CPU/memory per container (docker stats); GPU: none (CPU-only). TODO numbers from the personal laptop.
 - Found while preparing production: ChromaDB sends anonymous telemetry by default → disabled, so the claim "no data leaves the machine" holds (and the production network blocks outbound traffic anyway).
 
 ## 7. Security
 
-**Draft text (~115 words):**
+**Draft text (~150 words):**
 
-Security follows defence in depth across six layers (Table X; details in `docs/security.md`). **Checks:** pip-audit and Trivy scanned dependencies, Dockerfiles, secrets and images. Both tools reported four CVEs in ChromaDB 1.5.9 (two critical) with no fixed release. All require ChromaDB's HTTP server, which we never run: the database is embedded, so the risk was accepted with guard tests and monitoring. A missing health check was fixed; no secrets were found. **Layers:** hashed dependencies and digest-pinned images and models; non-root, read-only containers without capabilities; only nginx exposed, with rate limits and security headers, while the app and model have no internet; input validation, prompt-injection filtering and escaped output. **Practices:** secrets only in `.env`, telemetry disabled, the OWASP LLM Top 10 as a checklist.
+Security follows defence in depth across six layers (Table X; details in `docs/security.md`). **Checks:** pip-audit and Trivy scanned dependencies, Dockerfiles, secrets and images, and Bandit analysed our own code. Both dependency scanners reported four CVEs in ChromaDB 1.5.9 (two critical) with no fixed release. All require ChromaDB's HTTP server, which we never run, so the risk was accepted with guard tests; pip-audit now fails the build on any other vulnerability. Bandit's four findings were fixed in code, including an `assert` that `python -O` would have removed. **Layers:** hashed dependencies and pinned images and models; non-root, read-only containers; only nginx exposed, with rate limits and security headers; no internet and an API key between app and model; input validation and escaped output. **Residual risks** are documented, not hidden: no HTTPS outside localhost, one shared admin password, and regex guardrails that rephrasing can evade.
 
 *Table X: the layers table from docs/security.md (shortened).*
 

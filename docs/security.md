@@ -9,7 +9,7 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 |---|---|---|
 | **1. Supply chain** | Every Python package pinned with SHA-256 hashes and installed with `--require-hashes`; base images pinned by digest (Python 3.12 slim, nginx-unprivileged, llama.cpp); model weights pinned to a Hugging Face commit and verified by SHA-256 before use; dependency and image scanning (pip-audit, Trivy). | `requirements.txt`, Dockerfiles, compose files, `models.lock`, `scripts/download_model.py` |
 | **2. Containers** | Non-root users in all containers (llama.cpp's image would run as root by default); read-only file systems with `/tmp` in memory; all Linux capabilities dropped; `no-new-privileges`; CPU/memory limits; health checks; restart policies; runtime image without pip, compilers or tests; log rotation. | `Dockerfile.prod`, `docker-compose.prod.yml` |
-| **3. Network** | Only nginx publishes a port (bound to localhost by default); app and model run on internal networks **without internet access**; rate limiting (6 questions/min per IP, separate limits for admin and other requests); 16 KB request limit; timeouts. | `docker-compose.prod.yml`, `nginx/nginx-default.conf` |
+| **3. Network** | Only nginx publishes a port (bound to localhost by default); app and model run on internal networks **without internet access**; the model server additionally requires an **API key** from the app (only its health endpoint is public); rate limiting (6 questions/min per IP, separate limits for admin and other requests); 16 KB request limit; timeouts. | `docker-compose.prod.yml`, `nginx/nginx-default.conf`, `app/rag/llm_client.py` |
 | **4. Web application** | Security headers: Content-Security-Policy `default-src 'self'` (no CDNs, no inline code), `nosniff`, frame denial, `no-referrer`, Permissions-Policy, COOP; server versions hidden; model output HTML-escaped before display (XSS); admin page with HTTP Basic auth, constant-time password check, **disabled unless a real password is set**; friendly errors with a reference id — stack traces only in server logs. | `nginx-default.conf`, `app/server.py`, `app/web/static/app.js` |
 | **5. AI / LLM** | Input validation (length, control and zero-width characters); scope guard refuses investment advice, live prices and prompt-injection phrases **before** the model runs; retrieved text wrapped in `<source>` tags, declared as data, and tag-neutralised; fixed pipeline — the model has **no tools, no actions, no internet**; relevance threshold; citation post-check flags unverifiable numbers. | `app/rag/guardrails.py`, `prompts.py`, `pipeline.py`, `citations.py` |
 | **6. Secrets and privacy** | Secrets only in `.env` (excluded by `.gitignore` and `.dockerignore`, never in images or ZIPs; `.env.example` has placeholders); telemetry of ChromaDB and Hugging Face disabled; questions never written to logs; feedback stored only on user action and deleted after 180 days. | `app/config.py`, `app/db/feedback.py`, `EULA.md` |
@@ -36,12 +36,30 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 | Known vulnerabilities in Python dependencies | pip-audit 2.10.1 | 4 CVEs in chromadb 1.5.9 (no fix released); torch `+cpu` checked in OSV: none |
 | Dependencies, Dockerfile misconfigurations, secrets in the repository | Trivy 0.76.2 (filesystem) | Same 4 chromadb CVEs; 1 low finding (missing HEALTHCHECK) fixed; 0 secrets |
 | Production Dockerfile | Trivy config | 0 misconfigurations |
+| Our own Python code (static analysis, SAST) | Bandit 1.9.4 | 4 findings (3 medium, 1 low) → all fixed in code, none suppressed; re-scan: **0 issues** (`reports/bandit.txt`) |
+| API key between app and model server | live test | no key / wrong key → HTTP 401; correct key → answer; `/health` stays public |
 | Container images (OS + Python packages) | Trivy image | Run on the Docker host: `reports/trivy-image-*.txt` |
 | Automated guards | pytest | Chroma used only embedded, no `trust_remote_code`, telemetry off, no questions in logs, XSS-safe rendering |
 
 **Main finding and remediation:** the ChromaDB CVEs (2 critical, 2 high) all require ChromaDB's
 HTTP server. Margin Notes AI uses ChromaDB only as an embedded library, so there is no endpoint to
 attack; guard tests keep it that way and the package will be upgraded when a fix is released.
+
+## Residual risks (what is NOT covered)
+
+No system is fully secure. These risks remain and are accepted for a local, single-user
+course deployment; the mitigation column says what would be needed beyond it.
+
+| Risk | Severity here | Mitigation / what would be needed |
+|---|---|---|
+| Container hardening is written but verified only on the Docker host; image CVEs depend on the build date | Pending | Trivy image scans on the Docker host (`reports/trivy-image-*.txt`); rebuild regularly |
+| No HTTPS: traffic is plain HTTP; with `BIND_ADDRESS=0.0.0.0` the admin password would cross the network unencrypted | Medium (only outside localhost) | Keep localhost, or put a TLS terminator / certificate in front of nginx and enable HSTS |
+| Admin uses one shared password (HTTP Basic): no 2FA, no lockout, only rate-limited | Low–medium | Single sign-on or per-reviewer accounts with 2FA |
+| Guardrails are regular expressions; rephrased requests can slip through | Low (the model has no tools; worst case is an off-policy answer) | Add a classifier, keep human review of flagged answers |
+| ChromaDB CVEs without a fix (server-only) | Low (embedded use) | Upgrade when fixed; guard tests prevent server use |
+| Feedback DB and logs (with IP addresses) are not encrypted at rest | Low | Encrypted disk / host hardening; shorter retention |
+| A container is not a security sandbox; scans and audits reflect one moment in time | General | Patch the host and Docker; repeat scans before every release |
+| Supply chain: hashes prove files did not change after pinning, not that the pinned version is benign | General | Prefer well-known publishers; keep the pip-audit build gate |
 
 ## Good practices followed
 

@@ -50,6 +50,9 @@ OVERLAP_WORDS = 50       # words repeated between consecutive chunks of a sectio
 
 # LLM server (llama.cpp, OpenAI-compatible API). In Docker the host is the service name "llm".
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:8080/v1")
+# Shared secret between the app and llama.cpp (production: required; dev/local: optional).
+# llama.cpp rejects requests without it; only its /health endpoint stays public.
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_TIMEOUT_SECONDS = 300          # CPU inference can be slow; don't give up too early
 LLM_MAX_TOKENS = 700               # upper limit for one answer
 

@@ -35,7 +35,7 @@ def test_stream_chat_yields_text_and_records_timings(monkeypatch):
     ]
     sent = {}
 
-    def fake_post(url, json, stream, timeout):
+    def fake_post(url, json, stream, timeout, headers=None):
         sent.update(json)
         return FakeResponse(events)
 
@@ -49,6 +49,11 @@ def test_stream_chat_yields_text_and_records_timings(monkeypatch):
     assert stats.finish_reason == "stop"
     assert sent["chat_template_kwargs"] == {"enable_thinking": False}   # thinking disabled
     assert isinstance(sent["seed"], int)                                 # fixed seed -> repeatable answers
+
+
+def test_api_key_is_sent_only_when_configured():
+    assert llm_client.auth_headers("s3cret") == {"Authorization": "Bearer s3cret"}
+    assert llm_client.auth_headers("") == {}
 
 
 def test_connection_error_becomes_friendly_error(monkeypatch):

@@ -55,7 +55,10 @@ SECRET_PATTERNS = {
     "Hugging Face token": re.compile(r"\bhf_[A-Za-z0-9]{30,}\b"),
     "GitHub token": re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"),
     "API key": re.compile(r"\b(sk|sk-ant|AKIA)[-_A-Za-z0-9]{16,}\b"),
-    "password value": re.compile(r"^\s*(ADMIN_PASSWORD|PASSWORD|SECRET|TOKEN)\s*=\s*(?!change-me\b|\"?\$\{|$)\S+", re.I),
+    # KEY=value with a literal value. Allowed: placeholders (change-me), ${VAR} references and
+    # code that READS the value from the environment (os.getenv / os.environ).
+    "password value": re.compile(r"^\s*(ADMIN_PASSWORD|LLM_API_KEY|API_KEY|PASSWORD|SECRET|TOKEN)\s*=\s*"
+                                 r"(?!change-me\b|\"?\$\{|os\.(getenv|environ)|$)\S+", re.I),
 }
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})")
 ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "anthropic.com", "users.noreply.github.com")
@@ -98,7 +101,9 @@ def scan(files: list[Path]) -> list[str]:
 
 def build(name: str, entries: list[str]) -> None:
     files = collect(entries)
-    assert not any(f.name == ".env" for f in files), ".env must never be packaged"
+    # A real check, not an assert: asserts are removed when Python runs with -O (Bandit B101).
+    if any(f.name == ".env" for f in files):
+        sys.exit(".env must never be packaged - nothing was written.")
     findings = scan(files)
     if findings:
         print(f"\n{name}: possible secrets found - nothing was written. Check these lines:")

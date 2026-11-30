@@ -35,7 +35,7 @@ import requests
 
 from app.config import LLM_BASE_URL, RAW_DIR, ROOT
 from app.rag.citations import _candidates, _is_trivial, _numbers
-from app.rag.llm_client import LLMClient
+from app.rag.llm_client import LLMClient, auth_headers
 from app.rag.pipeline import answer
 
 TEST_SET = ROOT / "evaluation" / "test_set.json"
@@ -135,7 +135,7 @@ def score(item: dict, result) -> dict:
 def running_model() -> str:
     """Model file loaded by llama.cpp (GET /props), so results are labelled with the real model."""
     try:
-        props = requests.get(LLM_BASE_URL.removesuffix("/v1") + "/props", timeout=10).json()
+        props = requests.get(LLM_BASE_URL.removesuffix("/v1") + "/props", headers=auth_headers(), timeout=10).json()
         return Path(props.get("model_path", "unknown")).stem
     except (requests.RequestException, ValueError):
         return "unknown"

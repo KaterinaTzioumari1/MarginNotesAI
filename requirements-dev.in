@@ -12,3 +12,4 @@
 pytest                  # unit tests
 httpx                   # required by FastAPI's TestClient
 pip-audit               # scans dependencies for known vulnerabilities (PyPI / OSV advisories)
+bandit                  # static security analysis (SAST) of our own Python code

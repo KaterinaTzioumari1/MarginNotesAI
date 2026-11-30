@@ -61,15 +61,23 @@ def save_feedback(answer: dict, rating: str, comment: str | None, db_path: Path 
         return cursor.lastrowid
 
 
+# Fixed, complete SQL statements (no string building): user input only ever goes in as "?"
+# parameters, so SQL injection is impossible by construction (Bandit B608).
+LIST_QUERIES = {
+    None: ("SELECT * FROM feedback ORDER BY id DESC LIMIT ?", []),
+    "flagged": ("SELECT * FROM feedback WHERE rating IN ('down', 'report') ORDER BY id DESC LIMIT ?", []),
+}
+LIST_BY_RATING = "SELECT * FROM feedback WHERE rating = ? ORDER BY id DESC LIMIT ?"
+
+
 def list_feedback(only: str | None = None, limit: int = 200, db_path: Path = FEEDBACK_DB) -> list[dict]:
     """Newest first. only = 'flagged' (down + report), 'up', 'down', 'report' or None for all."""
-    where, params = "", []
-    if only == "flagged":
-        where = "WHERE rating IN ('down', 'report')"
-    elif only in RATINGS:
-        where, params = "WHERE rating = ?", [only]
+    if only in RATINGS:
+        sql, params = LIST_BY_RATING, [only]
+    else:
+        sql, params = LIST_QUERIES.get(only, LIST_QUERIES[None])
     with closing(_connect(db_path)) as conn:
-        rows = conn.execute(f"SELECT * FROM feedback {where} ORDER BY id DESC LIMIT ?", [*params, limit])
+        rows = conn.execute(sql, [*params, limit])
         result = []
         for row in rows:
             item = dict(row)
