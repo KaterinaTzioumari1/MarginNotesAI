@@ -248,12 +248,12 @@
       "category": "numeric",
       "question": "How much did NVIDIA spend on share repurchases in its last fiscal year?",
       "expect": "answer",
-      "passed": true,
+      "passed": false,
       "actual": "answer",
       "checks": {
         "behaviour": true,
-        "numeric": true,
-        "numeric_found": "1/1",
+        "numeric": false,
+        "numeric_found": "0/1",
         "cites_expected_companies": true,
         "valid_citations": true,
         "numbers_total": 10,
@@ -1832,5 +1832,6 @@
         "completion_tokens": null
       }
     }
-  ]
+  ],
+  "rescored_at": "2026-11-30T14:08:12+00:00"
 }
