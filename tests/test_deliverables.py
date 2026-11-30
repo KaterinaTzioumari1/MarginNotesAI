@@ -14,7 +14,8 @@ def test_secret_patterns_are_detected_without_printing_them(tmp_path):
     bad.write_text("\n".join([
         "ADMIN_PASSWORD=Sup3rSecret!",                 # real password
         "token = hf_" + "a" * 34,                      # Hugging Face token
-        "contact: someone.real@gmail.com",             # real e-mail
+        "contact: someone.real" + "@" + "gmail.com",   # real-looking e-mail (built at run time so
+                                                       # this file itself passes the ZIP secret scan)
     ]), encoding="utf-8")
     findings = make_deliverables.scan([bad])
     kinds = {f.rsplit("(", 1)[1].rstrip(")") for f in findings}
