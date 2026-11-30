@@ -216,6 +216,10 @@ attrs==26.1.0 \
     #   aiohttp
     #   jsonschema
     #   referencing
+bandit==1.9.4 \
+    --hash=sha256:b589e5de2afe70bd4d53fa0c1da6199f4085af666fde00e8a034f152a52cd628 \
+    --hash=sha256:f89ffa663767f5a0585ea075f01020207e966a9c0f2b9ef56a57c7963a3f6f8e
+    # via -r requirements-dev.in
 bcrypt==5.0.0 \
     --hash=sha256:046ad6db88edb3c5ece4369af997938fb1c19d6a699b9c1b27b0db432faae4c4 \
     --hash=sha256:0c418ca99fd47e9c59a301744d63328f17798b5947b0f791e9af3c1c499c2d0a \
@@ -2698,6 +2702,7 @@ pyyaml==6.0.4 \
     # via
     #   -c requirements.txt
     #   -r requirements.in
+    #   bandit
     #   chromadb
     #   huggingface-hub
     #   kubernetes
@@ -2849,6 +2854,7 @@ rich==15.0.0 \
     --hash=sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36
     # via
     #   -c requirements.txt
+    #   bandit
     #   chromadb
     #   pip-audit
     #   typer
@@ -3153,6 +3159,10 @@ starlette==1.10.0 \
     # via
     #   -c requirements.txt
     #   fastapi
+stevedore==5.10.0 \
+    --hash=sha256:47c48dc09e75933106c1bba0a7690eef3b5acecdb807df6d47cc40b2532fa927 \
+    --hash=sha256:6005f32c09dc3159802a61c04862770e439e32db22f6da78ba56e8a735466882
+    # via bandit
 sympy==1.14.0 \
     --hash=sha256:d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517 \
     --hash=sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5

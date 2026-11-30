@@ -36,12 +36,15 @@ def ensure_embedding_model() -> Path:
     from huggingface_hub import snapshot_download
 
     spec = load_models_lock()["embedding"]
-    kwargs = dict(repo_id=spec["repo"], revision=spec["revision"],
-                  cache_dir=str(MODELS_DIR / "embeddings"), ignore_patterns=IGNORE_PATTERNS)
+    cache_dir = str(MODELS_DIR / "embeddings")
+    # The revision is passed explicitly in both calls: always the pinned commit (Bandit B615).
     try:
-        path = Path(snapshot_download(local_files_only=True, **kwargs))   # already downloaded: no network
+        path = Path(snapshot_download(repo_id=spec["repo"], revision=spec["revision"], cache_dir=cache_dir,
+                                      ignore_patterns=IGNORE_PATTERNS,
+                                      local_files_only=True))      # already downloaded: no network
     except Exception:
-        path = Path(snapshot_download(**kwargs))
+        path = Path(snapshot_download(repo_id=spec["repo"], revision=spec["revision"], cache_dir=cache_dir,
+                                      ignore_patterns=IGNORE_PATTERNS))
 
     actual = sha256_of(path / spec["file"])
     if actual != spec["sha256"]:

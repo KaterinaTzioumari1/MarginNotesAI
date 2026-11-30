@@ -126,6 +126,8 @@ Open `.env` and set:
 - `SEC_USER_AGENT` — an app name and **your contact e-mail** (required by the SEC for downloads),
   e.g. `"MarginNotesAI jane.doe@example.org"`
 - `ADMIN_PASSWORD` — a strong password for the review page (`/admin`)
+- `LLM_API_KEY` — a long random string that the app uses to talk to the model server
+  (generate one with `openssl rand -hex 32`)
 
 **3. Build the application image** (a few minutes)
 
@@ -187,12 +189,13 @@ docker compose -f docker-compose.prod.yml up -d
 
 ## Configuration
 
-All settings live in `.env` (never committed). Only the first two are required.
+All settings live in `.env` (never committed). Only the first three are required.
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `SEC_USER_AGENT` | — (required) | App name + contact e-mail for SEC downloads |
 | `ADMIN_PASSWORD` | — (required) | Password of the review page; the page stays disabled with the placeholder `change-me` |
+| `LLM_API_KEY` | — (required) | Shared secret between the app and the model server |
 | `HOST_PORT` | `8080` | Port of the web app on your computer |
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` makes the app reachable from your local network |
 | `APP_UID` / `APP_GID` | `1000` | Your Linux user id (`id -u`), so the app can write to `./data` |
@@ -205,7 +208,7 @@ All settings live in `.env` (never committed). Only the first two are required.
 
 | Problem | Fix |
 |---|---|
-| `Set ADMIN_PASSWORD in .env` / `Set SEC_USER_AGENT in .env` | Step 2: fill in `.env`. |
+| `Set ADMIN_PASSWORD in .env` (or `SEC_USER_AGENT`, `LLM_API_KEY`) | Step 2: fill in `.env`. |
 | `permission denied` on `data/` or `models/` | Your user id is not 1000: set `APP_UID=$(id -u)` and `APP_GID=$(id -g)` in `.env`. |
 | Page shows "The language model is not available" | The model is still loading or out of memory: `docker compose -f docker-compose.prod.yml logs llm`. |
 | `port is already allocated` | Change `HOST_PORT` in `.env`. |
@@ -238,15 +241,17 @@ Run it yourself: `python -m evaluation.run_eval` (with the model server running)
 
 Defence in depth, summarised (details: [docs/security.md](docs/security.md)):
 
-- **Supply chain:** all Python packages pinned with SHA-256 hashes; images pinned by digest; model weights verified by SHA-256; pip-audit runs during the build and fails it on new vulnerabilities; Trivy scans.
+- **Supply chain & code:** all Python packages pinned with SHA-256 hashes; images pinned by digest; model weights verified by SHA-256; pip-audit runs during the build and fails it on new vulnerabilities; Trivy scans; Bandit static analysis of our own code (0 issues).
 - **Containers:** non-root users, read-only file systems, all Linux capabilities dropped, resource limits, health checks.
-- **Network:** only nginx is published (localhost by default); the app and the model run on internal networks **without internet access**; rate limiting and request size limits.
+- **Network:** only nginx is published (localhost by default); the app and the model run on internal networks **without internet access**, and the model server requires an API key; rate limiting and request size limits.
 - **Web:** strict Content-Security-Policy and security headers; model output is HTML-escaped (XSS-safe); admin page with HTTP Basic auth, disabled unless a real password is set.
 - **AI:** input validation, prompt-injection filtering, filing text treated as data, no tools or actions for the model.
 - **Secrets & privacy:** secrets only in `.env`; no telemetry; questions never logged.
 
 Known finding: four CVEs in ChromaDB 1.5.9 (no fix released yet) that affect only ChromaDB's
 HTTP server, which this project never runs — analysis in `reports/security-findings.md`.
+**No system is fully secure:** the remaining risks (e.g. no HTTPS outside localhost, one shared
+admin password, regex-based guardrails) are listed in [docs/security.md](docs/security.md#residual-risks-what-is-not-covered).
 
 ## Responsible AI
 
@@ -295,6 +300,7 @@ docker compose -f docker-compose.dev.yml up            # http://localhost:8000, 
 - **Language model:** Qwen3.5-4B (Apache 2.0); comparison model Qwen3.5-9B (Apache 2.0).
 - **Embedding model:** IBM granite-embedding-small-english-r2 (Apache 2.0).
 - **Inference server:** llama.cpp (MIT).
+- **No binaries are distributed:** the code ships as source; model weights (several GB) are downloaded by `scripts/download_model.py` and verified against the SHA-256 in `models.lock`.
 - **This project:** MIT License, with notices on scope, security, generative-AI use and third-party terms — [LICENSE.md](LICENSE.md).
 - **Terms of use for a running instance:** [EULA.md](EULA.md) (draft).
 

@@ -64,6 +64,7 @@ services:
       LLM_BASE_URL: http://llm:8080/v1
       LLM_MODEL_KEY: "${LLM_MODEL_KEY:-primary}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
+      LLM_API_KEY: "${LLM_API_KEY:?Set LLM_API_KEY in .env}"        # shared secret with the llm service
     volumes:
       - ./data:/data                          # index, manifest, feedback DB (read-write)
       - ./models:/models:ro                   # embedding model (read-only)
@@ -83,6 +84,10 @@ services:
     # llama.cpp release b12855, pinned by digest (see models.lock).
     image: ghcr.io/ggml-org/llama.cpp:server@sha256:01f079003282151449ae212b690633a1493c892d1828e69f5cf6adbb4e76e2ef
     user: "65534:65534"                       # "nobody": the official image would run as root
+    environment:
+      # Defence in depth: even on the internal network, requests need this key
+      # (only /health, used by the health check, stays public).
+      LLAMA_API_KEY: "${LLM_API_KEY:?Set LLM_API_KEY in .env}"
     command:
       - "-m"
       - "/models/llm/${LLM_MODEL_FILE:-Qwen3.5-4B-Q4_K_M.gguf}"

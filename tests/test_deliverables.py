@@ -26,8 +26,15 @@ def test_secret_patterns_are_detected_without_printing_them(tmp_path):
 def test_placeholders_are_allowed(tmp_path):
     ok = tmp_path / "example.env"
     ok.write_text('ADMIN_PASSWORD=change-me\nSEC_USER_AGENT="MarginNotesAI your.name@example.com"\n'
-                  'ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set it}"\n', encoding="utf-8")
+                  'ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set it}"\n'
+                  'LLM_API_KEY = os.getenv("LLM_API_KEY", "")\n', encoding="utf-8")   # reads, not stores
     assert make_deliverables.scan([ok]) == []
+
+
+def test_hardcoded_key_in_code_is_caught(tmp_path):
+    bad = tmp_path / "settings.py"
+    bad.write_text('LLM_API_KEY = "9f2c1e7a4b"\n', encoding="utf-8")
+    assert make_deliverables.scan([bad]) != []
 
 
 def test_secret_and_large_files_are_never_collected():
