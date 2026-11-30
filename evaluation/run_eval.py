@@ -69,14 +69,23 @@ def truth_value(truth: dict) -> float:
     raise KeyError(f"No XBRL value for {truth}")
 
 
-def number_in_answer(value: float, answer_text: str) -> bool:
-    """True if the answer states `value` in any common unit (raw, millions, thousands, '$X billion')."""
+def _matches(value: float, number: float, unit: str) -> bool:
     targets = [value, value / 1e6, value / 1e3]
-    for _, number, unit in _numbers(answer_text):
-        for candidate in _candidates(number, unit):
-            if any(t and abs(candidate - t) <= TOLERANCE * abs(t) for t in targets):
-                return True
-    return False
+    return any(t and abs(c - t) <= TOLERANCE * abs(t) for c in _candidates(number, unit) for t in targets)
+
+
+def number_in_answer(value: float, answer_text: str, headline_only: bool = False) -> bool:
+    """True if the answer states `value` in any common unit (raw, millions, thousands, '$X billion').
+
+    headline_only=True: the FIRST substantive number of the answer (dates and years skipped)
+    must be the value. Used for single-number questions, because mentioning the right number
+    somewhere is not enough: in testing a model gave the 2023 figure as "2025" and listed the
+    true 2025 figure as "2023" later in the same answer.
+    """
+    numbers = [(raw, n, u) for raw, n, u in _numbers(answer_text) if not _is_trivial(n, raw, u)]
+    if headline_only:
+        return bool(numbers) and _matches(value, numbers[0][1], numbers[0][2])
+    return any(_matches(value, n, u) for _, n, u in numbers)
 
 
 # --- Scoring one item --------------------------------------------------------------
@@ -101,7 +110,8 @@ def score(item: dict, result) -> dict:
         cited_tickers = {s.metadata["ticker"] for s in cited}
 
         if item.get("truth"):
-            found = [number_in_answer(truth_value(t), text) for t in item["truth"]]
+            single = len(item["truth"]) == 1          # one number asked -> it must be the headline number
+            found = [number_in_answer(truth_value(t), text, headline_only=single) for t in item["truth"]]
             checks["numeric"] = all(found)
             checks["numeric_found"] = f"{sum(found)}/{len(found)}"
         if item.get("keywords"):
@@ -233,6 +243,29 @@ def summary_markdown(payload: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rescore(paths: list[str]) -> None:
+    """Recompute the numeric checks of stored answers with the current rules (no LLM needed)."""
+    items = {i["id"]: i for i in json.loads(TEST_SET.read_text(encoding="utf-8"))["items"]}
+    for p in paths:
+        path = Path(p)
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        changed = []
+        for r in payload["results"]:
+            item, checks = items.get(r["id"], {}), r["checks"]
+            if item.get("truth") and "numeric" in checks:
+                single = len(item["truth"]) == 1
+                found = [number_in_answer(truth_value(t), r["answer"], headline_only=single) for t in item["truth"]]
+                checks["numeric"], checks["numeric_found"] = all(found), f"{sum(found)}/{len(found)}"
+            passed = all(v for v in checks.values() if isinstance(v, bool))
+            if passed != r["passed"]:
+                changed.append(f"{r['id']}: {'pass' if r['passed'] else 'fail'} -> {'pass' if passed else 'fail'}")
+            r["passed"] = passed
+        payload["rescored_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        path.with_suffix(".md").write_text(summary_markdown(payload), encoding="utf-8")
+        print(f"{path.name}: {', '.join(changed) or 'no changes'}")
+
+
 def compare(paths: list[str]) -> Path:
     runs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in paths]
     table = [metrics(run["results"]) for run in runs]
@@ -253,13 +286,16 @@ def main() -> None:
     parser.add_argument("--ids", help="comma-separated question ids (default: all)")
     parser.add_argument("--label", help="name for the output files (default: model file name)")
     parser.add_argument("--compare", nargs="+", metavar="JSON", help="compare earlier result files instead of running")
+    parser.add_argument("--rescore", nargs="+", metavar="JSON", help="re-score stored answers with the current rules")
     parser.add_argument("--update", action="store_true",
                         help="with --ids: replace only these questions in the existing results file")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     for noisy in ("httpx", "huggingface_hub", "sentence_transformers", "chromadb", "pipeline"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
-    if args.compare:
+    if args.rescore:
+        rescore(args.rescore)
+    elif args.compare:
         compare(args.compare)
     else:
         run(args.ids.split(",") if args.ids else None, args.label, update=args.update)

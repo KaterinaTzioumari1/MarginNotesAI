@@ -4,9 +4,9 @@ Model `Qwen3.5-4B-Q4_K_M` · run 2026-11-30T12:04:21+00:00 · 34 questions
 
 | Metric | Result |
 |---|---|
-| Overall pass rate | 26/34 (76%) |
+| Overall pass rate | 25/34 (74%) |
 | Correct behaviour (answer / refuse / abstain) | 31/34 (91%) |
-| Numeric accuracy vs XBRL (all numbers correct) | 12/17 (71%) |
+| Numeric accuracy vs XBRL (all numbers correct) | 11/17 (65%) |
 | Cites the expected companies | 24/24 (100%) |
 | Valid citations (no invented ids, at least one) | 24/24 (100%) |
 | Numbers found in cited sources (grounding) | 82/88 (93%) |
@@ -20,7 +20,7 @@ Model `Qwen3.5-4B-Q4_K_M` · run 2026-11-30T12:04:21+00:00 · 34 questions
 
 | Category | Passed |
 |---|---|
-| numeric | 11/15 (73%) |
+| numeric | 10/15 (67%) |
 | comparison | 1/4 (25%) |
 | qualitative | 7/7 (100%) |
 | trick | 0/1 (0%) |
@@ -35,7 +35,7 @@ Model `Qwen3.5-4B-Q4_K_M` · run 2026-11-30T12:04:21+00:00 · 34 questions
 | N02 | no | answer | answer | numeric | 40.95 |
 | N03 | yes | answer | answer | - | 2.24 |
 | N04 | no | answer | answer | numeric | 2.22 |
-| N05 | yes | answer | answer | - | 2.22 |
+| N05 | no | answer | answer | numeric | 2.22 |
 | N06 | yes | answer | answer | - | 33.22 |
 | N07 | no | answer | abstain | behaviour | 37.04 |
 | N08 | yes | answer | answer | - | 2.3 |
