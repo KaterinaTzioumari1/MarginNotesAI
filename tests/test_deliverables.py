@@ -24,7 +24,7 @@ def test_secret_patterns_are_detected_without_printing_them(tmp_path):
 
 def test_placeholders_are_allowed(tmp_path):
     ok = tmp_path / "example.env"
-    ok.write_text('ADMIN_PASSWORD=change-me\nSEC_USER_AGENT="MarginNotes your.name@example.com"\n'
+    ok.write_text('ADMIN_PASSWORD=change-me\nSEC_USER_AGENT="MarginNotesAI your.name@example.com"\n'
                   'ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set it}"\n', encoding="utf-8")
     assert make_deliverables.scan([ok]) == []
 

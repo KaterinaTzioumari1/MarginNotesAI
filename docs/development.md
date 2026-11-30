@@ -1,6 +1,6 @@
 # Development environment
 
-How to set up and work on Margin Notes. Everything runs in Docker; the only
+How to set up and work on Margin Notes AI. Everything runs in Docker; the only
 requirements on your computer are **Docker (with Docker Compose v2.24+)** and **git**.
 Optional: VS Code with the *Dev Containers* extension.
 
@@ -23,7 +23,7 @@ Optional: VS Code with the *Dev Containers* extension.
 ## First-time setup
 
 ```bash
-git clone <repository-url> margin-notes && cd margin-notes
+git clone https://github.com/KaterinaTzioumari1/MarginNotesAI.git && cd MarginNotesAI
 cp .env.example .env          # then edit: real contact e-mail + an admin password
 
 # 1. Build the dev image
@@ -67,7 +67,7 @@ docker compose -f docker-compose.dev.yml run --rm --no-deps app \
 
 # Container image (OS packages + Python packages inside the built image), pinned Trivy version
 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2 \
-  image margin-notes-dev-app > reports/trivy-image-dev.txt
+  image marginnotesai-dev-app > reports/trivy-image-dev.txt
 
 # Repository files (dependencies, Dockerfile misconfigurations, leaked secrets)
 docker run --rm -v "$PWD":/src aquasec/trivy:0.76.2 \

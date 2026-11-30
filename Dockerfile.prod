@@ -1,4 +1,4 @@
-# Production image for the Margin Notes web app (FastAPI + RAG pipeline).
+# Production image for the Margin Notes AI web app (FastAPI + RAG pipeline).
 #
 # Multi-stage build:
 #   1. "builder": audits requirements.txt for known vulnerabilities (the build FAILS on any
@@ -21,7 +21,7 @@ RUN pip install --only-binary=:all: uv==0.13.10 pip-audit==2.10.1
 COPY requirements.txt /tmp/requirements.txt
 
 # Fail the build on known vulnerabilities. The four ChromaDB advisories below are reviewed
-# and accepted: they need ChromaDB's HTTP server, which Margin Notes never runs (embedded
+# and accepted: they need ChromaDB's HTTP server, which Margin Notes AI never runs (embedded
 # use only; see reports/security-findings.md). Any OTHER vulnerability stops the build.
 RUN pip-audit -r /tmp/requirements.txt --require-hashes --disable-pip --progress-spinner off \
       --ignore-vuln PYSEC-2026-311 \
@@ -61,7 +61,7 @@ ENV HOME=/tmp XDG_CACHE_HOME=/tmp/.cache HF_HOME=/tmp/hf
 
 COPY --from=builder /opt/venv /opt/venv
 
-WORKDIR /srv/margin-notes
+WORKDIR /srv/marginnotesai
 # Only what the app and the one-off setup commands need (see .dockerignore too).
 COPY --chown=root:root app/ app/
 COPY --chown=root:root ingestion/ ingestion/

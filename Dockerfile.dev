@@ -1,4 +1,4 @@
-# Development image for Margin Notes (used by docker-compose.dev.yml and the devcontainer).
+# Development image for Margin Notes AI (used by docker-compose.dev.yml and the devcontainer).
 # Follows the course's reference Dockerfile.dev: OS updates, virtual environment in /opt/venv,
 # pip-audit as a build gate, uv pip sync with hashes and wheels only, uv pip check, non-root
 # "appuser" (uid 1000).

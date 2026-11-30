@@ -1,4 +1,4 @@
-# Margin Notes: Plain-English Explanations of SEC Filings, with Sources
+# Margin Notes AI: Plain-English Explanations of SEC Filings, with Sources
 
 ITC 6226 – AI Applications Development, 3rd Assessment · MSc in Data Science, The American College of Greece (DEREE)
 
@@ -13,7 +13,7 @@ ITC 6226 – AI Applications Development, 3rd Assessment · MSc in Data Science,
 
 U.S. public companies must file detailed reports with the Securities and Exchange Commission (SEC): annual reports (Form 10-K), quarterly reports (Form 10-Q) and, at an IPO, a prospectus (Form S-1 / 424B4). These reports are free, but long (often 100+ pages) and full of legal and accounting language. Junior analysts and consultants need quick, reliable answers from them; retail investors often cannot read them at all.
 
-**Margin Notes** answers questions about these filings in plain English and cites the exact filing and section behind every answer. The name refers both to notes in the margin of a document and to the *profit margin*. It covers five companies of the "AI value chain": NVIDIA, Microsoft, Amazon, Apple and Anthropic (IPO in November 2026).
+**Margin Notes AI** answers questions about these filings in plain English and cites the exact filing and section behind every answer. The name refers both to notes in the margin of a document and to the *profit margin*. It covers five companies of the "AI value chain": NVIDIA, Microsoft, Amazon, Apple and Anthropic (IPO in November 2026).
 
 **Objectives:**
 
@@ -26,7 +26,7 @@ U.S. public companies must file detailed reports with the Securities and Exchang
 
 ## 1. Architecture
 
-Margin Notes is a **Retrieval-Augmented Generation (RAG)** application (Lewis et al., 2020). Before answering, it searches the filings for the most relevant passages and gives only those passages to the language model. It is a chatbot, not an agent: the steps are always the same, and the model cannot choose tools or take actions.
+Margin Notes AI is a **Retrieval-Augmented Generation (RAG)** application (Lewis et al., 2020). Before answering, it searches the filings for the most relevant passages and gives only those passages to the language model. It is a chatbot, not an agent: the steps are always the same, and the model cannot choose tools or take actions.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
     end
 ```
 
-*Figure 1 – Architecture of Margin Notes. TODO: export the diagram as an image for the PDF.*
+*Figure 1 – Architecture of Margin Notes AI. TODO: export the diagram as an image for the PDF.*
 
 | Component | Role |
 |---|---|
@@ -228,7 +228,7 @@ Notes collected so far:
 
 **Draft text (~115 words):**
 
-Margin Notes keeps a human in the loop at every step. *Before* answering, it refuses investment advice and live-price questions, and says "Not found in the filings" instead of guessing. *In* the answer, every statement cites the filing, period and section, with a link to EDGAR, and the snapshot date is always visible. *After* the answer, an automatic check flags numbers that do not appear in the cited sources. Users can rate answers or report errors, and a reviewer examines flagged answers on a protected admin page. The interface states that answers are AI-generated. Privacy is built in: inference is local, questions are never logged, and feedback is kept for only 180 days. A draft EULA (`EULA.md`) covers data, privacy, models, errors, advice and liability for the legal team.
+Margin Notes AI keeps a human in the loop at every step. *Before* answering, it refuses investment advice and live-price questions, and says "Not found in the filings" instead of guessing. *In* the answer, every statement cites the filing, period and section, with a link to EDGAR, and the snapshot date is always visible. *After* the answer, an automatic check flags numbers that do not appear in the cited sources. Users can rate answers or report errors, and a reviewer examines flagged answers on a protected admin page. The interface states that answers are AI-generated. Privacy is built in: inference is local, questions are never logged, and feedback is kept for only 180 days. A draft EULA (`EULA.md`) covers data, privacy, models, errors, advice and liability for the legal team.
 
 Notes collected so far: every chunk keeps its source URL and section (citations); the knowledge-base snapshot date is recorded and shown in the UI.
 - Abstention: if no passage is similar enough (threshold 0.82), the app answers "Not found in the filings." without calling the model; the model is also told to use this exact phrase.

@@ -29,6 +29,8 @@ FORM_NAMES = {
     "424B4": "Form 424B4 (final IPO prospectus)",
 }
 
+# The app is displayed as "Margin Notes AI"; the model-facing name below is kept exactly as it was
+# during the evaluation (reports/eval_*.json), so those results stay reproducible with this code.
 RULES = f"""You are Margin Notes, an assistant that explains U.S. SEC filings in plain English.
 
 Rules:

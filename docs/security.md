@@ -1,6 +1,6 @@
 # Security
 
-How Margin Notes is secured, layer by layer, and what the security scans found.
+How Margin Notes AI is secured, layer by layer, and what the security scans found.
 Scan details and remediation: `reports/security-findings.md`. Raw outputs: `reports/`.
 
 ## Security layers
@@ -16,7 +16,7 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 
 ## Mapping to the OWASP Top 10 for LLM Applications (2025)
 
-| Risk | How Margin Notes addresses it |
+| Risk | How Margin Notes AI addresses it |
 |---|---|
 | LLM01 Prompt Injection | Injection phrases refused before the model; filing text delimited and declared as data; tag neutralisation; model cannot act. |
 | LLM02 Sensitive Information Disclosure | Knowledge base is public SEC data only; no user data in logs; no external AI provider. |
@@ -40,7 +40,7 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 | Automated guards | pytest | Chroma used only embedded, no `trust_remote_code`, telemetry off, no questions in logs, XSS-safe rendering |
 
 **Main finding and remediation:** the ChromaDB CVEs (2 critical, 2 high) all require ChromaDB's
-HTTP server. Margin Notes uses ChromaDB only as an embedded library, so there is no endpoint to
+HTTP server. Margin Notes AI uses ChromaDB only as an embedded library, so there is no endpoint to
 attack; guard tests keep it that way and the package will be upgraded when a fix is released.
 
 ## Good practices followed

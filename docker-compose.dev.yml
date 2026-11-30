@@ -6,7 +6,7 @@
 # Data (data/) and models (models/) live in the repository folder and are mounted,
 # so they survive container rebuilds. See docs/development.md for the full setup.
 
-name: margin-notes-dev
+name: marginnotesai-dev
 
 services:
   # llama.cpp server running the pinned GGUF model (OpenAI-compatible API on port 8080).

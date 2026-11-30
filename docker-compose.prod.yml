@@ -13,7 +13,7 @@
 # reached from outside. All containers run as non-root, with a read-only file system,
 # no Linux capabilities, resource limits and automatic restart.
 
-name: margin-notes
+name: marginnotesai
 
 x-hardening: &hardening
   read_only: true
@@ -56,7 +56,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.prod
-    image: margin-notes-app:prod
+    image: marginnotesai-app:prod
     # Non-root, with the same user id as the owner of ./data on the host, so the app can write
     # its feedback database there (default 1000 = first Linux user; set APP_UID in .env if different).
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
@@ -112,7 +112,7 @@ services:
   #   docker compose -f docker-compose.prod.yml --profile setup run --rm setup python scripts/download_model.py
   setup:
     profiles: ["setup"]
-    image: margin-notes-app:prod
+    image: marginnotesai-app:prod
     user: "${APP_UID:-1000}:${APP_GID:-1000}"    # downloaded files belong to you on the host
     build:
       context: .

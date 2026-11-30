@@ -123,7 +123,7 @@ def check_scope(text: str) -> GuardResult:
     others = [c for c in OTHER_COMPANIES if re.search(rf"\b{c}\b", text, re.IGNORECASE)]
     if others and not mentioned_tickers(text):
         return GuardResult(False, reason="other_company",
-                           message=f"Margin Notes only covers the SEC filings of {COVERED}. "
+                           message=f"Margin Notes AI only covers the SEC filings of {COVERED}. "
                                    f"You can still ask what these companies say about {others[0].title()}, e.g. "
                                    f"\"What does Microsoft say about {others[0].title()}?\"")
     return GuardResult(True, text=text)
