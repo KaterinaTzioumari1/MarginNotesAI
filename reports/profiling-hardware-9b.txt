@@ -1,0 +1,11 @@
+== CPU
+CPU(s):                                  12
+Model name:                              AMD Ryzen 5 5625U with Radeon Graphics
+Thread(s) per core:                      2
+Core(s) per socket:                      6
+== Memory
+               total        used        free      shared  buff/cache   available
+Mem:           7,1Gi       4,3Gi       156Mi       0,0Ki       2,7Gi       2,5Gi
+Swap:          8,0Gi       4,0Gi       4,0Gi
+== GPU
+no NVIDIA GPU (CPU-only inference)
