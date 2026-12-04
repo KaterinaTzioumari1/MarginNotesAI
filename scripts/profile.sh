@@ -27,7 +27,9 @@ echo "timestamp,container,cpu_percent,mem_usage" > reports/profiling-resources.c
 SAMPLER=$!
 trap 'kill $SAMPLER 2>/dev/null' EXIT
 
-$COMPOSE exec -T app python scripts/profile.py > reports/profiling-latency.md
+# -P: do not put scripts/ first on sys.path, otherwise scripts/profile.py shadows the standard
+# library module "profile" (imported by torch via cProfile) and the embedding model fails to load.
+$COMPOSE exec -T app python -P scripts/profile.py > reports/profiling-latency.md
 
 kill $SAMPLER 2>/dev/null || true
 echo
