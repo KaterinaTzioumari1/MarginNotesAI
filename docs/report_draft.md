@@ -243,6 +243,7 @@ Notes collected so far:
 - Output encoding (XSS): the browser renders model output with a small markdown renderer that HTML-escapes everything first; automated tests confirm that `<script>` and `<img onerror>` in an answer are shown as text, never executed.
 - Admin page: HTTP Basic auth with constant-time password comparison; disabled unless a real `ADMIN_PASSWORD` is set.
 - Dependency scans (`reports/security-findings.md`): pip-audit and Trivy both reported 4 CVEs in ChromaDB 1.5.9 (2 critical, 2 high; no fixed release). All need ChromaDB's HTTP server; we use it embedded, with no network endpoint → not exploitable; guard tests prevent future use of its server/`trust_remote_code`; re-scan when a fix ships. torch `+cpu` is not on PyPI → checked in OSV: no known vulnerabilities. Trivy misconfiguration DS-0026 (missing HEALTHCHECK) fixed. No secrets found.
+- Trivy image scans on the target laptop: OS packages have 2 critical / 78 high findings, none with a Debian fix yet (the criticals are in minizip and in SQLite via crafted SQL — not reachable here); Python packages: the 4 ChromaDB CVEs and pip in the runtime venv. pip was then removed from the production image; this fix was made after the scan and the image was not re-scanned (to avoid another heavy rebuild on the 8 GB laptop).
 - While developing, invisible Unicode characters ended up in a source file through the editor; they were removed and the code base was scanned for hidden characters ("Trojan Source" risk).
 
 ## 8. Responsible AI

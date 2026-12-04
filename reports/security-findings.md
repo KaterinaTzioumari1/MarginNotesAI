@@ -69,7 +69,9 @@ Re-scan: **0 issues**, no `# nosec` suppressions (`reports/bandit.txt`).
     containers also run read-only, non-root, without capabilities and without internet.
 - **Python — critical/high:** only the four accepted ChromaDB server CVEs (section 1).
 - **pip inside `/opt/venv` (medium/low, fixable):** removed from the production image in the
-  builder stage (it is never used at run time). The dev image keeps it as a dev tool.
+  builder stage (it is never used at run time). This change was made **after** the scan above
+  and the image was not re-scanned, so `trivy-image-prod.txt` still lists these findings.
+  The dev image keeps pip as a dev tool.
 - **setuptools 70.3.0, CVE-2025-47273 (high, dev image only):** an old copy that is not on the
   venv path (the venv has setuptools 84.2.1); not present in the production image.
 - **Possible further step:** moving the base image to the newer Debian release would likely
