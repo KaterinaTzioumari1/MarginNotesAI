@@ -38,7 +38,7 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 | Production Dockerfile | Trivy config | 0 misconfigurations |
 | Our own Python code (static analysis, SAST) | Bandit 1.9.4 | 4 findings (3 medium, 1 low) → all fixed in code, none suppressed; re-scan: **0 issues** (`reports/bandit.txt`) |
 | API key between app and model server | live test | no key / wrong key → HTTP 401; correct key → answer; `/health` stays public |
-| Container images (OS + Python packages) | Trivy image (target laptop) | Production image: OS 2 critical / 78 high, none with a fixed Debian package yet (the two criticals are in minizip and in SQLite with crafted SQL — neither reachable); Python: only the 4 accepted ChromaDB CVEs; pip in the venv now removed. Details: `reports/security-findings.md` §5 |
+| Container images (OS + Python packages) | Trivy image (target laptop) | Production image: OS 2 critical / 78 high, none with a fixed Debian package yet (the two criticals are in minizip and in SQLite with crafted SQL — neither reachable); Python: only the 4 accepted ChromaDB CVEs, plus pip in the venv (removed after the scan; not re-scanned). Details: `reports/security-findings.md` §5 |
 | Build gates | pip-audit in both builds (target laptop) | "No known vulnerabilities found, 5 ignored" (the reviewed ChromaDB IDs) |
 | Network exposure | curl from the host | only 127.0.0.1:8080 (nginx) published; app port 8000 and the model not reachable through published ports; all security headers present |
 | Automated guards | pytest | Chroma used only embedded, no `trust_remote_code`, telemetry off, no questions in logs, XSS-safe rendering |
