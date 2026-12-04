@@ -49,7 +49,33 @@ Scans run on 2026-11-30 (development laptop). Raw outputs: `pip-audit.txt`,
 
 Re-scan: **0 issues**, no `# nosec` suppressions (`reports/bandit.txt`).
 
-## 5. Secrets
+## 5. Container image scans (Trivy 0.76.2, target laptop, 2026-12-04)
+
+| Image | OS packages (Debian 12.15) | Python packages |
+|---|---|---|
+| `marginnotesai-app:prod` | 377: 2 critical, 78 high, 155 medium, 130 low, 12 unknown | 10: 2 critical, 2 high, 5 medium, 1 low |
+| `marginnotesai-dev-app` | 475: 2 critical, 98 high (more packages: git and its dependencies) | 13: 2 critical, 3 high |
+
+- **OS packages — nothing more can be applied.** Every high/critical OS finding is
+  "affected", "fix_deferred" or "will_not_fix": Debian has no fixed package yet, so the
+  `apt-get upgrade` in both Dockerfiles already installs everything available.
+  - **CVE-2023-45853 (critical, zlib1g, will_not_fix):** the bug is in
+    `zipOpenNewFileInZip4_6`, part of *minizip*, not of the zlib library the image uses.
+  - **CVE-2025-7458 (critical, libsqlite3):** an integer overflow triggered by crafted SQL. Users
+    cannot send SQL to Margin Notes AI: the feedback database only runs fixed statements with
+    `?` parameters (see the Bandit fix above).
+  - The other high findings (util-linux, krb5, ncurses, libsystemd, perl-base, gzip …) are
+    in system tools and libraries that the app does not call with untrusted input; the
+    containers also run read-only, non-root, without capabilities and without internet.
+- **Python — critical/high:** only the four accepted ChromaDB server CVEs (section 1).
+- **pip inside `/opt/venv` (medium/low, fixable):** removed from the production image in the
+  builder stage (it is never used at run time). The dev image keeps it as a dev tool.
+- **setuptools 70.3.0, CVE-2025-47273 (high, dev image only):** an old copy that is not on the
+  venv path (the venv has setuptools 84.2.1); not present in the production image.
+- **Possible further step:** moving the base image to the newer Debian release would likely
+  lower the OS counts; it needs a rebuild and re-test on the Docker host.
+
+## 6. Secrets
 
 - Trivy secret scan of the repository: **no secrets found**. `.env` is excluded by `.gitignore`
   and `.dockerignore`; only `.env.example` with placeholders is shared.

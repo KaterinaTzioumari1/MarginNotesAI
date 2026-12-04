@@ -122,7 +122,7 @@ The app does **not search the web**. Answers come only from a local snapshot of 
 
 **Model card summary.** Qwen3.5 models are multilingual vision-language models with a hybrid attention architecture and a 262K-token context. We use text only. By default they "think" before answering; we turn this off, because on a CPU it adds hundreds of tokens of delay.
 
-**Selection criteria.** (1) *Hardware:* the target laptop has no GPU and 16 GB RAM; the 4-bit 4B model needs ≈3 GB and generates ≈16 tokens/s on a CPU. (2) *Skills that RAG needs:* instruction following and reading long context (Section 3). (3) *Open license* for local use. The 9B model of the same family shows what extra size adds in quality and costs in speed.
+**Selection criteria.** (1) *Hardware:* the target laptop has no GPU and 8 GB RAM; the 4-bit 4B model needs ≈4 GB including its context and generates ≈4 tokens/s on that CPU (Section 6). (2) *Skills that RAG needs:* instruction following and reading long context (Section 3). (3) *Open license* for local use. The 9B model of the same family shows what extra size adds in quality and costs in speed.
 
 ---
 
@@ -201,7 +201,21 @@ Both models fail in the same characteristic ways: misreading tables and calculat
 
 *Binary file:* not applicable. The code is open source (MIT) and ships as source; the only binaries are the model weights (3–6 GB), which are not redistributed but downloaded from the official source and verified by SHA-256 against `models.lock`.
 
-**TODO: write the rest (~110 words) + profiling table from the target laptop.** Notes:
+*Profiling* was run with `scripts/profile.sh` on the target laptop: AMD Ryzen 5 5625U (6 cores), 8 GB RAM, no GPU (Table 8). The 4B model reads the prompt at about 45 tokens/s, so with about 2,000 prompt tokens the first words appear after a median of 44 s; the answer then streams at 4.3 tokens/s. A repeated question reuses llama.cpp's prompt cache and starts in about 1 s. The 9B model is 1.7× slower to the first word and 1.5× slower to generate, and fits in 8 GB only with swap, which confirms the 4B model as the default. Memory peaks at 4.2 GB for the model and 1.3 GB for the app.
+
+*Table 8 – Profiling on the target laptop (8 GB RAM + swap; CPU % of one core).*
+
+| Metric | Qwen3.5-4B (default) | Qwen3.5-9B |
+|---|---|---|
+| Time to first token, cold start | 81.6 s | 129.1 s |
+| Time to first token, warm (median) | 44.3 s | 75.1 s |
+| Generation speed | 4.3 tokens/s | 2.8 tokens/s |
+| Repeated question (prompt cache) | 1.1 s | 48.6 s (memory swapping) |
+| Peak memory: model / app / nginx | 4,182 / 1,331 / 4 MiB | 5,238 / 798 / 4 MiB |
+| Peak CPU of the model server | 613% (≈6 cores) | 654% |
+| GPU | none (CPU only) | none |
+
+**TODO: ~40 more words on the production files (multi-stage image, compose, nginx, README run steps) — see notes.** Notes:
 - `Dockerfile.prod`: multi-stage build following the course's reference Dockerfile: OS packages upgraded; **pip-audit runs during the build and fails it on any new vulnerability** (the four reviewed ChromaDB advisories are excluded by ID); packages installed with `uv pip sync` (hashes required, pre-built wheels only) and checked with `uv pip check`. The runtime image has the locked packages but no pip, uv, compilers, tests or secrets; non-root user; health check; offline at run time with telemetry disabled. Differences from the reference: multi-stage (build tools never reach the runtime image), base image and tool versions pinned, caches in /tmp because the file system is read-only, source code not compiled to .so (the project is open source).
 - `docker-compose.prod.yml`: three services (nginx, app, llama.cpp) + a one-off `setup` profile for downloads and indexing. Only nginx publishes a port; app and model sit on internal networks without internet. Read-only file systems, all Linux capabilities dropped, CPU/memory limits, restart policies, log rotation. Images pinned by digest.
 - `nginx-default.conf`: reverse proxy, unbuffered streaming for answers, rate limiting (6 questions/min per user), 16 KB request limit, security headers (CSP, nosniff, frame denial, referrer policy).

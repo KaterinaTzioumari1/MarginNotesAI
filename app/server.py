@@ -143,12 +143,13 @@ def _friendly_error(error_id: str) -> dict:
 
 # --- Pages -------------------------------------------------------------------------
 
-@app.get("/", include_in_schema=False)
+# GET and HEAD: HEAD lets tools such as `curl -I` read the headers without the page body.
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def index():
     return FileResponse(WEB_DIR / "index.html")
 
 
-@app.get("/healthz", include_in_schema=False)
+@app.api_route("/healthz", methods=["GET", "HEAD"], include_in_schema=False)
 def healthz():
     return {"status": "ok"}
 

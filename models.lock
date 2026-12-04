@@ -16,7 +16,8 @@ embedding:
   max_tokens: 8192
 
 # Language models (GGUF files served by llama.cpp). Only one runs at a time.
-# Chosen for a CPU-only laptop (AMD Ryzen 5, 16 GB RAM, no GPU).
+# Chosen for a CPU-only laptop (AMD Ryzen 5 5625U, 8 GB RAM, no GPU): the 4B model is the
+# default; the 9B only fits there with swap and is about 1.7x slower (reports/profiling-*.md).
 llm:
   # Primary model: small enough for usable speed on a CPU.
   primary:
