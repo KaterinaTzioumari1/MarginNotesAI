@@ -43,6 +43,10 @@ PRODUCTION = [
     "requirements.txt", "models.lock", ".dockerignore", ".env.example",
     # user documents: run steps, EULA, license
     "README.md", "EULA.md", "LICENSE.md",
+    # profiling metrics measured on the target laptop (report Section 6)
+    "reports/profiling-latency.md", "reports/profiling-latency-9b.md",
+    "reports/profiling-resources.csv", "reports/profiling-resources-9b.csv",
+    "reports/profiling-hardware.txt", "reports/profiling-hardware-9b.txt",
     # no binary file: the model weights are downloaded and hash-verified by scripts/download_model.py
 ]
 

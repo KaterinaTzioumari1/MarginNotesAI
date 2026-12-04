@@ -22,6 +22,12 @@ tools/
 CLAUDE.md
 .claude/
 
+# The assessment report is submitted privately and must never be published
+docs/report.md
+docs/report_draft.md
+docs/report*.docx
+docs/report*.pdf
+
 # Python
 __pycache__/
 *.py[cod]
