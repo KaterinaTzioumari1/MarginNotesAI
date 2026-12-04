@@ -12,7 +12,8 @@ Order matters and is intentional:
   3. the last one repeats question 2: with the same sources almost the whole prompt
      is already cached, so TTFT drops sharply.
 
-Usage (inside the app container):  python scripts/profile.py
+Usage (inside the app container):  python scripts/profile_latency.py
+(Not named profile.py: that would shadow the standard-library "profile" module torch imports.)
 """
 
 from __future__ import annotations

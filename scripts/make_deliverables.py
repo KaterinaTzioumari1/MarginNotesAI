@@ -39,7 +39,7 @@ PRODUCTION = [
     # production environment: Dockerfile, yaml, nginx
     "Dockerfile.prod", "docker-compose.prod.yml", "nginx/nginx-default.conf",
     # what the production image is built from
-    "app", "ingestion", "scripts/download_model.py", "scripts/profile.py", "scripts/profile.sh",
+    "app", "ingestion", "scripts/download_model.py", "scripts/profile_latency.py", "scripts/profile.sh",
     "requirements.txt", "models.lock", ".dockerignore", ".env.example",
     # user documents: run steps, EULA, license
     "README.md", "EULA.md", "LICENSE.md",

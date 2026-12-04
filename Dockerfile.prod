@@ -36,6 +36,11 @@ RUN uv pip sync /tmp/requirements.txt --python "$VENV/bin/python" \
       --require-hashes --only-binary=:all: --index-strategy unsafe-best-match \
     && uv pip check --python "$VENV/bin/python"
 
+# The venv's own pip is never used at run time; removing it also removes the pip CVEs that the
+# first Trivy image scan reported for /opt/venv (rm -f: no error if uv already left it out).
+RUN rm -rf "$VENV"/bin/pip "$VENV"/bin/pip3* "$VENV"/lib/python3.12/site-packages/pip \
+           "$VENV"/lib/python3.12/site-packages/pip-*.dist-info
+
 # ---------- Stage 2: minimal runtime ----------
 FROM python:3.12.16-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
 
@@ -65,7 +70,7 @@ WORKDIR /srv/marginnotesai
 # Only what the app and the one-off setup commands need (see .dockerignore too).
 COPY --chown=root:root app/ app/
 COPY --chown=root:root ingestion/ ingestion/
-COPY --chown=root:root scripts/download_model.py scripts/profile.py scripts/
+COPY --chown=root:root scripts/download_model.py scripts/profile_latency.py scripts/
 COPY --chown=root:root models.lock EULA.md ./
 
 USER appuser

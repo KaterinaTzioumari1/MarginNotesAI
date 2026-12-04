@@ -58,6 +58,7 @@ def test_pages_and_info(client):
     assert client.get("/").status_code == 200
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/healthz").json() == {"status": "ok"}
+    assert client.head("/").status_code == 200 and client.head("/healthz").status_code == 200
     info = client.get("/api/info").json()
     assert info["name"] == "Margin Notes AI" and len(info["companies"]) == 5
     assert all(len(questions) >= 3 for questions in info["suggestions"].values())

@@ -5,7 +5,7 @@
 #     sh scripts/profile.sh
 #
 # Produces:
-#   reports/profiling-latency.md    TTFT / tokens per second per question (scripts/profile.py)
+#   reports/profiling-latency.md    TTFT / tokens per second per question (scripts/profile_latency.py)
 #   reports/profiling-resources.csv docker stats samples every 2 s during the run
 #   reports/profiling-hardware.txt  CPU / RAM of the machine
 # and prints the peak memory / CPU of each container.
@@ -25,18 +25,20 @@ echo "timestamp,container,cpu_percent,mem_usage" > reports/profiling-resources.c
     sleep 2
   done ) &
 SAMPLER=$!
-trap 'kill $SAMPLER 2>/dev/null' EXIT
+# "|| true": the sampler is normally already stopped below; a failing kill must not fail the script.
+trap 'kill $SAMPLER 2>/dev/null || true' EXIT
 
-# -P: do not put scripts/ first on sys.path, otherwise scripts/profile.py shadows the standard
-# library module "profile" (imported by torch via cProfile) and the embedding model fails to load.
-$COMPOSE exec -T app python -P scripts/profile.py > reports/profiling-latency.md
+# The script is called profile_latency.py (not profile.py): a file named profile.py in scripts/
+# would shadow the standard-library module "profile" that torch imports (via cProfile).
+$COMPOSE exec -T app python scripts/profile_latency.py > reports/profiling-latency.md
 
 kill $SAMPLER 2>/dev/null || true
 echo
 cat reports/profiling-latency.md
 echo
 echo "Peak usage per container (from docker stats):"
-awk -F, 'NR > 1 {
+# LC_ALL=C: with a comma-decimal locale (e.g. el_GR) awk would read "3.173GiB" as 3.
+LC_ALL=C awk -F, 'NR > 1 {
     cpu = $3; sub(/%/, "", cpu)
     split($4, m, " / "); mem = m[1]
     val = mem; unit = mem; gsub(/[0-9.]/, "", unit); sub(/[A-Za-z]+/, "", val)
@@ -45,3 +47,4 @@ awk -F, 'NR > 1 {
     if (mib + 0 > maxmem[$2]) maxmem[$2] = mib + 0
   } END { for (c in maxmem) printf "  %-28s peak CPU %6.1f%%   peak memory %7.0f MiB\n", c, maxcpu[c], maxmem[c] }' \
   reports/profiling-resources.csv
+exit 0

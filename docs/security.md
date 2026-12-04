@@ -38,7 +38,9 @@ Scan details and remediation: `reports/security-findings.md`. Raw outputs: `repo
 | Production Dockerfile | Trivy config | 0 misconfigurations |
 | Our own Python code (static analysis, SAST) | Bandit 1.9.4 | 4 findings (3 medium, 1 low) → all fixed in code, none suppressed; re-scan: **0 issues** (`reports/bandit.txt`) |
 | API key between app and model server | live test | no key / wrong key → HTTP 401; correct key → answer; `/health` stays public |
-| Container images (OS + Python packages) | Trivy image | Run on the Docker host: `reports/trivy-image-*.txt` |
+| Container images (OS + Python packages) | Trivy image (target laptop) | Production image: OS 2 critical / 78 high, none with a fixed Debian package yet (the two criticals are in minizip and in SQLite with crafted SQL — neither reachable); Python: only the 4 accepted ChromaDB CVEs; pip in the venv now removed. Details: `reports/security-findings.md` §5 |
+| Build gates | pip-audit in both builds (target laptop) | "No known vulnerabilities found, 5 ignored" (the reviewed ChromaDB IDs) |
+| Network exposure | curl from the host | only 127.0.0.1:8080 (nginx) published; app port 8000 and the model not reachable through published ports; all security headers present |
 | Automated guards | pytest | Chroma used only embedded, no `trust_remote_code`, telemetry off, no questions in logs, XSS-safe rendering |
 
 **Main finding and remediation:** the ChromaDB CVEs (2 critical, 2 high) all require ChromaDB's
@@ -52,7 +54,8 @@ course deployment; the mitigation column says what would be needed beyond it.
 
 | Risk | Severity here | Mitigation / what would be needed |
 |---|---|---|
-| Container hardening is written but verified only on the Docker host; image CVEs depend on the build date | Pending | Trivy image scans on the Docker host (`reports/trivy-image-*.txt`); rebuild regularly |
+| OS packages in the images have known CVEs with no Debian fix yet (78 high in production) | Low–medium (not reachable with untrusted input; containers are read-only, non-root, offline) | Rebuild regularly to pick up fixes; consider the newer Debian base image |
+| On Linux, the host itself can reach containers on the "internal" networks by IP (normal Docker bridge behaviour; other machines cannot) | Low (the model also requires the API key) | Treat the Docker host as trusted; firewall rules if it is shared |
 | No HTTPS: traffic is plain HTTP; with `BIND_ADDRESS=0.0.0.0` the admin password would cross the network unencrypted | Medium (only outside localhost) | Keep localhost, or put a TLS terminator / certificate in front of nginx and enable HSTS |
 | Admin uses one shared password (HTTP Basic): no 2FA, no lockout, only rate-limited | Low–medium | Single sign-on or per-reviewer accounts with 2FA |
 | Guardrails are regular expressions; rephrased requests can slip through | Low (the model has no tools; worst case is an off-policy answer) | Add a classifier, keep human review of flagged answers |

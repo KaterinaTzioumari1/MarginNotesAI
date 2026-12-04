@@ -36,7 +36,8 @@ and you should consult a qualified, licensed professional before making investme
 
 - **Source.** All filings come from SEC EDGAR. The SEC states that information on sec.gov is
   public information that may be copied or distributed; the SEC is credited as the source.
-- **Snapshot.** The knowledge base is a snapshot taken on **30 November 2026**. Later filings,
+- **Snapshot.** The knowledge base is a snapshot taken on the date shown in the app (for the
+  version evaluated in the project report: **30 November 2026**). Later filings,
   amendments or corrections are not included. The snapshot date is shown in the app.
 - **Coverage.** Only the documents listed in the app (one 10-K and three 10-Qs per company, and
   Anthropic's final IPO prospectus) are covered. Companies have different fiscal years, so
