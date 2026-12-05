@@ -62,7 +62,12 @@ def validate_question(text: str | None) -> GuardResult:
 # is refused, but "What risks does Apple mention about investing in China?" is allowed.
 ADVICE_PATTERNS = [
     r"\bshould (i|we|you)\b.*\b(buy|sell|hold|invest|short|own)\b",
-    r"\b(is|are)\b.*\b(a )?(good|bad|safe|smart|great) (investment|buy|stock|time to buy)\b",
+    r"\b(is|are)\b.*\b(a )?(good|bad|safe|smart|great|wise|solid|profitable) (investment|buy|stock|time to buy)\b",
+    # "Is it profitable / a good idea / risky to (make an) invest(ment) in X?" - the user's own investment.
+    # "Is NVIDIA profitable?" or "Is Amazon's investment in Anthropic profitable?" stay allowed.
+    r"\b(profitable|wise|smart|safe|risky|a good idea|a bad idea|worth it)\b.*\bto (make an? )?(invest|buy)\w*\b",
+    r"\b(will|would|can|could) (i|we)\b.*\b(make|earn|lose) (money|a profit)\b",
+    r"\bif (i|we) (invest|buy)\b",
     r"\bworth (buying|investing|owning)\b",
     r"\b(buy|sell|hold)\b.*\b(rating|recommendation|or (sell|hold|buy))\b",
     r"\b(price target|target price)\b",
