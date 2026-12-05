@@ -13,7 +13,7 @@ The user, and a reviewer behind them, stay in control of every answer:
 | **In the answer** | Every statement cites its source ([S1], [S2] …); each source shows company, form, **period** and section, the passage itself and a link to the original filing on SEC EDGAR. The knowledge-base snapshot date is always visible. |
 | **After the answer** | Automatic citation check warns when a citation does not exist, when there are no citations, or when a number cannot be found in the cited passages ("Please verify …"). |
 | **User feedback** | 👍 / 👎 / "Report incorrect answer" with an optional comment. |
-| **Reviewer** | Password-protected review page lists flagged answers with question, answer, sources, warnings and comment; the reviewer records what was wrong and marks it reviewed. Patterns found there feed the evaluation set and prompt or retrieval fixes. |
+| **Reviewer** | A review tool on the server (`scripts/review_feedback.py`) lists flagged answers with question, answer, sources, warnings and comment; the reviewer records what was wrong and marks it reviewed. Patterns found there feed the evaluation set and prompt or retrieval fixes. |
 
 ## Transparency
 

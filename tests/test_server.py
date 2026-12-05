@@ -1,4 +1,4 @@
-"""Tests for the web server (app/server.py): pages, streaming API, feedback, admin auth, errors.
+"""Tests for the web server (app/server.py): pages, streaming API, feedback, cache, errors.
 
 The RAG pipeline and the LLM are replaced by fakes, and the feedback DB is a temp file.
 """
@@ -48,7 +48,6 @@ def client(monkeypatch, tmp_path):
         monkeypatch.setattr(feedback_db, name, lambda *a, _f=original, **k: _f(*a, db_path=db, **k))
     monkeypatch.setattr(server, "LLMClient", FakeLLM)
     monkeypatch.setattr(server, "prepare", lambda q, c: Prepared("ready", q, sources=[SOURCE], messages=[{}]))
-    monkeypatch.setenv("ADMIN_PASSWORD", "s3cret-test")
     server._responses.clear()        # every test starts with an empty response cache
     # Not used as a context manager -> the start-up (loading the embedding model) is skipped.
     yield TestClient(server.app, raise_server_exceptions=False)
@@ -118,22 +117,24 @@ def test_llm_down_gives_specific_message(client, monkeypatch):
     assert name == "error" and "not available" in data["message"]
 
 
-def test_feedback_is_saved_and_visible_to_admin(client):
+def test_feedback_is_saved_for_review(client):
     done = parse_events(client.post("/api/ask", json={"question": "What was revenue?"}).text)[-1][1]
     saved = client.post("/api/feedback", json={"answer_id": done["answer_id"], "rating": "report",
                                                "comment": "Quarter, not year"})
     assert saved.json() == {"status": "saved"}
 
-    assert client.get("/api/admin/feedback").status_code == 401                     # no password
-    assert client.get("/api/admin/feedback", auth=("admin", "wrong")).status_code == 401
-    data = client.get("/api/admin/feedback", auth=("admin", "s3cret-test")).json()
-    assert data["summary"]["open_flags"] == 1
-    item = data["items"][0]
+    # What scripts/review_feedback.py shows a reviewer:
+    assert feedback_db.summary()["open_flags"] == 1
+    item = feedback_db.list_feedback("flagged")[0]
     assert item["question"] == "What was revenue?" and item["comment"] == "Quarter, not year"
+    assert feedback_db.mark_reviewed(item["id"], "ok")
+    assert feedback_db.summary()["open_flags"] == 0
 
-    reviewed = client.post(f"/api/admin/feedback/{item['id']}/review", json={"note": "ok"},
-                           auth=("admin", "s3cret-test"))
-    assert reviewed.json() == {"status": "reviewed"}
+
+def test_there_is_no_admin_web_page(client):
+    # Review happens on the server with a script: no login page or admin API to attack.
+    assert client.get("/admin").status_code == 404
+    assert client.get("/api/admin/feedback").status_code == 404
 
 
 def test_terms_page_shows_the_eula(client):
@@ -157,7 +158,3 @@ def test_unknown_answer_feedback_is_rejected(client):
     response = client.post("/api/feedback", json={"answer_id": "0" * 32, "rating": "up"})
     assert response.status_code == 404
 
-
-def test_admin_disabled_with_default_password(client, monkeypatch):
-    monkeypatch.setenv("ADMIN_PASSWORD", "change-me")
-    assert client.get("/admin", auth=("admin", "change-me")).status_code == 503

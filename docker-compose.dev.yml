@@ -43,7 +43,7 @@ services:
     volumes:
       - .:/workspace                 # live source code -> hot reload
     env_file:
-      - path: .env                   # SEC_USER_AGENT, ADMIN_PASSWORD (never committed)
+      - path: .env                   # SEC_USER_AGENT, LLM_API_KEY (never committed)
         required: false
     environment:
       LLM_BASE_URL: http://llm:8080/v1      # service name "llm" on the compose network

@@ -2,15 +2,16 @@
 
 Pages
   GET  /                 chat page            (app/web/index.html)
-  GET  /admin            feedback review page (HTTP Basic auth, password from .env)
+  GET  /terms            terms of use (EULA.md)
 
 API
   GET  /api/info         companies, knowledge-base snapshot date, model name
   POST /api/ask          answer a question, streamed as Server-Sent Events:
                            sources -> token, token, ... -> done   (or: final / error)
   POST /api/feedback     thumbs up / down / report for an answer
-  GET  /api/admin/...    feedback list, summary, mark as reviewed (admin only)
   GET  /healthz          liveness check (Docker HEALTHCHECK)
+
+Feedback is reviewed on the server with scripts/review_feedback.py (no admin web page).
 
 Error handling: users only ever see short friendly messages with a reference id.
 Full stack traces go to the server log, never to the browser.
@@ -24,20 +25,18 @@ import hashlib
 import json
 import logging
 import os
-import secrets
 import uuid
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from threading import Lock
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.config import (ANSWER_CACHE_SIZE, APP_NAME, APP_TAGLINE, COMPANIES, LLM_MODEL_KEY, LLM_SAMPLING,
-                        MAX_QUESTION_CHARS, RESPONSE_CACHE_SIZE, ROOT, SUGGESTED_QUESTIONS, WEB_DIR,
+                        MAX_QUESTION_CHARS, RESPONSE_CACHE_SIZE, SUGGESTED_QUESTIONS, WEB_DIR,
                         EULA_FILE, FEEDBACK_RETENTION_DAYS, load_models_lock, snapshot_date)
 from app.db import feedback as feedback_db
 from app.rag.llm_client import LLMClient, LLMUnavailableError
@@ -265,48 +264,8 @@ def feedback(request: FeedbackRequest):
     return {"status": "saved"}
 
 
-# --- Admin (human-in-the-loop review) --------------------------------------------------
-
-security = HTTPBasic()
-
-
-def _admin_password() -> str:
-    """From the environment (Docker), else from .env (local run). Only this one value is read from .env."""
-    from dotenv import dotenv_values
-    return os.getenv("ADMIN_PASSWORD") or dotenv_values(ROOT / ".env").get("ADMIN_PASSWORD") or ""
-
-
-def require_admin(credentials: HTTPBasicCredentials = Depends(security)) -> None:
-    expected = _admin_password()
-    if not expected or expected == "change-me":
-        # Secure default: no admin access until a real password is configured.
-        raise HTTPException(503, "Admin page disabled: set ADMIN_PASSWORD in .env")
-    # compare_digest: constant-time comparison (no timing attacks).
-    ok = secrets.compare_digest(credentials.username.encode(), b"admin") and \
-        secrets.compare_digest(credentials.password.encode(), expected.encode())
-    if not ok:
-        raise HTTPException(401, "Wrong username or password", headers={"WWW-Authenticate": "Basic"})
-
-
-@app.get("/admin", include_in_schema=False, dependencies=[Depends(require_admin)])
-def admin_page():
-    return FileResponse(WEB_DIR / "admin.html")
-
-
-@app.get("/api/admin/feedback", dependencies=[Depends(require_admin)])
-def admin_feedback(only: str | None = None):
-    return {"summary": feedback_db.summary(), "items": feedback_db.list_feedback(only)}
-
-
-class ReviewRequest(BaseModel):
-    note: str | None = Field(default=None, max_length=1000)
-
-
-@app.post("/api/admin/feedback/{feedback_id}/review", dependencies=[Depends(require_admin)])
-def admin_review(feedback_id: int, request: ReviewRequest):
-    if not feedback_db.mark_reviewed(feedback_id, request.note):
-        raise HTTPException(404, "Feedback not found")
-    return {"status": "reviewed"}
+# Human-in-the-loop review of the stored feedback has no web page (no admin login to attack):
+# a reviewer runs scripts/review_feedback.py on the server instead.
 
 
 # --- Errors: friendly JSON for users, full trace only in the log ---------------------------

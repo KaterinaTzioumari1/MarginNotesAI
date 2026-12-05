@@ -1,6 +1,6 @@
 """Frontend checks run with Node.js (skipped when Node is not installed).
 
-- JavaScript syntax of app.js and admin.js.
+- JavaScript syntax of app.js.
 - tests/js/test_render.cjs: the answer renderer escapes HTML (XSS protection),
   turns [S1] into citation chips and formats lists/headings.
 
@@ -20,7 +20,7 @@ NODE = os.getenv("NODE_BIN") or shutil.which("node")
 pytestmark = pytest.mark.skipif(not NODE, reason="Node.js not installed (set NODE_BIN to run these tests)")
 
 
-@pytest.mark.parametrize("script", ["app.js", "admin.js"])
+@pytest.mark.parametrize("script", ["app.js"])
 def test_javascript_syntax(script):
     result = subprocess.run([NODE, "--check", str(ROOT / "app" / "web" / "static" / script)],
                             capture_output=True, text=True)

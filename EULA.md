@@ -88,8 +88,9 @@ information against the cited source before relying on it.**
   the operator's database: the question, the answer, the sources shown, the automatic warnings,
   your rating, your optional comment, the model name and the time. **Do not include personal
   data in questions or comments.** No name, account, e-mail or IP address is stored with feedback.
-- **Who sees feedback.** Only authorised reviewers, through a password-protected review page, to
-  find and correct errors (human review).
+- **Who sees feedback.** Only authorised reviewers with access to the server, through a
+  review tool that runs there (there is no web page for it), to find and correct errors
+  (human review).
 - **Retention.** Feedback is deleted automatically after **180 days** [legal to confirm period].
 - **Technical logs.** The web server and reverse proxy keep standard access logs (time, IP
   address, requested page, browser type; **not** the question text) for security and rate

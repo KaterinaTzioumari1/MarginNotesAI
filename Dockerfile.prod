@@ -70,7 +70,7 @@ WORKDIR /srv/marginnotesai
 # Only what the app and the one-off setup commands need (see .dockerignore too).
 COPY --chown=root:root app/ app/
 COPY --chown=root:root ingestion/ ingestion/
-COPY --chown=root:root scripts/download_model.py scripts/profile_latency.py scripts/
+COPY --chown=root:root scripts/download_model.py scripts/profile_latency.py scripts/review_feedback.py scripts/
 COPY --chown=root:root models.lock EULA.md ./
 
 USER appuser

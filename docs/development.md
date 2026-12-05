@@ -17,14 +17,14 @@ Optional: VS Code with the *Dev Containers* extension.
 | `docker-compose.dev.yml` | Starts the app (hot reload, port 8000) and the llama.cpp server (pinned image digest, model mounted read-only, port 8080). Both ports bound to `127.0.0.1` only. |
 | `.devcontainer/devcontainer.json` | Opens the repository inside the dev container in VS Code, with Python extensions; runs the tests after creation. |
 | `models.lock` | Exact model versions (Hugging Face commit + SHA-256 of the weights) and the llama.cpp image digest. |
-| `.env.example` → `.env` | Settings and secrets (SEC contact e-mail, admin password). `.env` is never committed (`.gitignore`) or copied into images (`.dockerignore`). |
+| `.env.example` → `.env` | Settings and secrets (SEC contact e-mail, API key between app and model). `.env` is never committed (`.gitignore`) or copied into images (`.dockerignore`). |
 | `reports/pip-audit*.txt`, `reports/trivy-*.txt` | Results of the dependency and container security scans (analysis in `reports/security-findings.md`). |
 
 ## First-time setup
 
 ```bash
 git clone https://github.com/KaterinaTzioumari1/MarginNotesAI.git && cd MarginNotesAI
-cp .env.example .env          # then edit: real contact e-mail + an admin password
+cp .env.example .env          # then edit: real contact e-mail (+ LLM_API_KEY for production)
 
 # 1. Build the dev image
 docker compose -f docker-compose.dev.yml build

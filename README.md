@@ -85,7 +85,7 @@ flowchart LR
 3. If nothing relevant is found, the app answers **"Not found in the filings"** without calling the model.
 4. The **prompt** wraps each passage in a source tag with its company, form, period and section, and tells the model to cite sources, state periods and never give advice.
 5. The answer **streams** to the browser; a **citation check** then flags invalid citations and numbers that do not appear in the cited passages.
-6. Users can rate answers or report errors; a reviewer checks flagged answers on a password-protected page.
+6. Users can rate answers or report errors; a reviewer checks flagged answers with a command-line review tool on the server (there is no admin web page to attack).
 
 **Tech stack:** Python 3.12 · FastAPI · plain HTML/CSS/JavaScript (no CDNs) · ChromaDB ·
 IBM granite-embedding-small-english-r2 · llama.cpp · Qwen3.5-4B (Q4_K_M GGUF) · SQLite ·
@@ -125,7 +125,6 @@ Open `.env` and set:
 
 - `SEC_USER_AGENT` — an app name and **your contact e-mail** (required by the SEC for downloads),
   e.g. `"MarginNotesAI jane.doe@example.org"`
-- `ADMIN_PASSWORD` — a strong password for the review page (`/admin`)
 - `LLM_API_KEY` — a long random string that the app uses to talk to the model server
   (generate one with `openssl rand -hex 32`)
 
@@ -161,7 +160,13 @@ Repeated questions are answered instantly from a cache.
 
 **6. Review flagged answers (optional)**
 
-Open **http://localhost:8080/admin**, user `admin`, password = `ADMIN_PASSWORD`.
+Answers that users rated 👎 or reported as incorrect are listed with their question, sources,
+warnings and comment:
+
+```bash
+docker compose -f docker-compose.prod.yml exec app python scripts/review_feedback.py
+docker compose -f docker-compose.prod.yml exec app python scripts/review_feedback.py --review 3 --note "what was wrong"
+```
 
 **7. Stop**
 
@@ -190,12 +195,11 @@ docker compose -f docker-compose.prod.yml up -d
 
 ## Configuration
 
-All settings live in `.env` (never committed). Only the first three are required.
+All settings live in `.env` (never committed). Only the first two are required.
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `SEC_USER_AGENT` | — (required) | App name + contact e-mail for SEC downloads |
-| `ADMIN_PASSWORD` | — (required) | Password of the review page; the page stays disabled with the placeholder `change-me` |
 | `LLM_API_KEY` | — (required) | Shared secret between the app and the model server |
 | `HOST_PORT` | `8080` | Port of the web app on your computer |
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` makes the app reachable from your local network |
@@ -209,7 +213,7 @@ All settings live in `.env` (never committed). Only the first three are required
 
 | Problem | Fix |
 |---|---|
-| `Set ADMIN_PASSWORD in .env` (or `SEC_USER_AGENT`, `LLM_API_KEY`) | Step 2: fill in `.env`. |
+| `Set SEC_USER_AGENT in .env` / `Set LLM_API_KEY in .env` | Step 2: fill in `.env`. |
 | `permission denied` on `data/` or `models/` | Your user id is not 1000: set `APP_UID=$(id -u)` and `APP_GID=$(id -g)` in `.env`. |
 | Page shows "The language model is not available" | The model is still loading or out of memory: `docker compose -f docker-compose.prod.yml logs llm`. |
 | `port is already allocated` | Change `HOST_PORT` in `.env`. |
@@ -248,18 +252,18 @@ Defence in depth, summarised (details: [docs/security.md](docs/security.md)):
 - **Supply chain & code:** all Python packages pinned with SHA-256 hashes; images pinned by digest; model weights verified by SHA-256; pip-audit runs during the build and fails it on new vulnerabilities; Trivy scans; Bandit static analysis of our own code (0 issues).
 - **Containers:** non-root users, read-only file systems, all Linux capabilities dropped, resource limits, health checks.
 - **Network:** only nginx is published (localhost by default); the app and the model run on internal networks **without internet access**, and the model server requires an API key; rate limiting and request size limits.
-- **Web:** strict Content-Security-Policy and security headers; model output is HTML-escaped (XSS-safe); admin page with HTTP Basic auth, disabled unless a real password is set.
+- **Web:** strict Content-Security-Policy and security headers; model output is HTML-escaped (XSS-safe); no admin web page or login to attack (feedback is reviewed on the server).
 - **AI:** input validation, prompt-injection filtering, filing text treated as data, no tools or actions for the model.
 - **Secrets & privacy:** secrets only in `.env`; no telemetry; questions never logged.
 
 Known finding: four CVEs in ChromaDB 1.5.9 (no fix released yet) that affect only ChromaDB's
 HTTP server, which this project never runs — analysis in `reports/security-findings.md`.
-**No system is fully secure:** the remaining risks (e.g. no HTTPS outside localhost, one shared
-admin password, regex-based guardrails) are listed in [docs/security.md](docs/security.md#residual-risks-what-is-not-covered).
+**No system is fully secure:** the remaining risks (e.g. no HTTPS outside localhost, no user
+accounts, regex-based guardrails) are listed in [docs/security.md](docs/security.md#residual-risks-what-is-not-covered).
 
 ## Responsible AI
 
-- **Human in the loop:** citations with periods and links on every answer, "not found" instead of guessing, warnings for numbers that need checking, user feedback and reviewer approval of flagged answers.
+- **Human in the loop:** citations with periods and links on every answer, "not found" instead of guessing, warnings for numbers that need checking, user feedback, and a reviewer who checks flagged answers with `scripts/review_feedback.py`.
 - **Transparency:** the interface states that answers are AI-generated and not investment advice; models, versions and licenses are listed in `models.lock` and the EULA.
 - **Privacy by design:** questions stay in memory unless you give feedback; feedback is deleted after 180 days.
 
@@ -273,7 +277,7 @@ Details: [docs/responsible_ai.md](docs/responsible_ai.md) · terms of use: [EULA
 app/                  web app: FastAPI server, RAG pipeline, guardrails, feedback DB, HTML/CSS/JS
 ingestion/            SEC download (ingest.py) and indexing (index.py)
 evaluation/           test set (34 questions) and evaluation runner
-scripts/              model download, profiling, requirements, deliverable ZIPs
+scripts/              model download, feedback review, profiling, requirements, deliverable ZIPs
 tests/                unit and security tests (pytest)
 nginx/                reverse proxy configuration
 docs/                 development guide, security, responsible AI, report draft
